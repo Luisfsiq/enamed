@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "projects": {
+    "medtrilha": {
+      "projectType": "application",
+      "root": "web",
+      "sourceRoot": "web/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "web/src/main.ts",
+            "index": "web/src/index.html",
+            "tsConfig": "web/tsconfig.json",
+            "styles": ["web/src/styles.css"],
+            "assets": [{ "glob": "**/*", "input": "web/public" }],
+            "outputPath": "dist/web"
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all",
+              "optimization": {
+                "scripts": true,
+                "styles": { "minify": true, "inlineCritical": false },
+                "fonts": false
+              }
+            },
+            "development": { "optimization": false, "sourceMap": true }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "buildTarget": "medtrilha:build:development" }
+        }
+      }
+    }
+  }
+}

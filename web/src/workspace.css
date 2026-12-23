@@ -1,0 +1,366 @@
+.layout {
+  display: grid;
+  grid-template-columns: 254px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+aside {
+  background: #0b2c40;
+  color: white;
+  padding: 29px 18px;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: auto;
+  z-index: 5;
+}
+aside .brand {
+  padding-left: 12px;
+  font-size: 24px;
+}
+aside .brand img {
+  width: 35px;
+}
+aside small,
+.hero small,
+.welcome small {
+  letter-spacing: 0.15em;
+  font-size: 11px;
+  font-weight: 800;
+}
+aside small {
+  margin: 40px 14px 16px;
+  color: #a6c6cf;
+}
+nav {
+  display: grid;
+  gap: 5px;
+}
+nav a,
+nav button {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: #d6e5eb;
+  font-size: 14px;
+  font-weight: 650;
+}
+nav a:hover,
+nav button:hover,
+nav .active {
+  background: #164b55;
+  color: #83ffda;
+  text-decoration: none;
+  filter: none;
+}
+.bottom {
+  margin-top: auto;
+  padding-top: 22px;
+}
+header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+  min-height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 5%;
+  gap: 12px;
+}
+header > div {
+  font-weight: 700;
+  font-size: 14px;
+}
+.avatar,
+.number {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: var(--soft);
+  color: var(--green);
+  font-weight: 800;
+}
+.page {
+  padding: 36px 5% 80px;
+  max-width: 1280px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.workspace,
+.stack,
+.line > div,
+.grid > *,
+.box {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.grid,
+.cards,
+.session {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+}
+.cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+}
+.box {
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 3px 8px #173b5105;
+  border-radius: 17px;
+  padding: 24px;
+}
+.box h3 + p {
+  margin-top: 10px;
+}
+.stack {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.metric {
+  padding: 20px;
+}
+.metric h2 {
+  font-size: 30px;
+  color: var(--green);
+  margin-top: 8px;
+}
+.metric small {
+  font-weight: 700;
+  font-size: 13px;
+}
+.line {
+  padding: 18px 0;
+  border-bottom: 1px solid #e6edef;
+}
+.line:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.line p {
+  font-size: 14px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: var(--soft);
+  font-weight: 750;
+  color: #056654;
+  border-radius: 20px;
+  font-size: 13px;
+}
+.danger {
+  color: #a32323;
+}
+.welcome {
+  display: grid;
+  gap: 26px;
+  justify-content: center;
+  padding: 38px 5%;
+  background: linear-gradient(180deg, #0c3346 40%, #eff5f6 40%);
+  min-height: 100dvh;
+  align-content: center;
+}
+.welcome .box {
+  max-width: 560px;
+  padding: 32px;
+}
+.hero {
+  background:
+    linear-gradient(90deg, #0e384c 32%, #0e384c00 80%),
+    url("/trilha.svg") right 73% / 53% 245% no-repeat,
+    #0e384c;
+  color: white;
+  border-radius: 20px;
+  padding: 36px;
+}
+.hero small {
+  color: #89ffdf;
+}
+.hero h2 {
+  margin: 10px 0;
+  font-size: 28px;
+}
+.hero p {
+  color: #eef6f8;
+  max-width: 45%;
+}
+.hero .primary {
+  background: #82efcc;
+  color: #063c37;
+  margin-top: 22px;
+  width: max-content;
+}
+.strike {
+  text-decoration: line-through;
+}
+.session {
+  grid-template-columns: minmax(0, 1fr) 265px;
+  align-items: start;
+}
+.number {
+  border-radius: 10px;
+  background: #edf3f4;
+  font-size: 13px;
+  min-width: 40px;
+  width: auto;
+  padding: 0 7px;
+}
+.number.done {
+  background: var(--green);
+  color: white;
+}
+.number.current {
+  outline: 2px solid #ce7414;
+  outline-offset: 3px;
+}
+.option {
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  color: var(--ink);
+  font-weight: 600;
+}
+.option b {
+  background: #edf4f5;
+  min-width: 34px;
+  text-align: center;
+  border-radius: 8px;
+  padding: 4px;
+}
+.option.picked {
+  border-color: var(--green);
+  background: #f0fffc;
+}
+.option.correct {
+  background: var(--soft);
+  border-color: var(--green);
+}
+.option.wrong {
+  background: #ffefed;
+  border-color: #aa2c20;
+}
+progress {
+  accent-color: var(--green);
+  max-width: 34vw;
+}
+.bar,
+.mobile,
+.cover {
+  display: none;
+}
+@media (max-width: 1080px) {
+  .session {
+    grid-template-columns: 1fr;
+  }
+  .layout {
+    grid-template-columns: 225px minmax(0, 1fr);
+  }
+  .cards {
+    gap: 10px;
+  }
+  .metric {
+    padding: 15px;
+  }
+}
+@media (max-width: 850px) {
+  .layout {
+    display: block;
+  }
+  aside {
+    display: none;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 260px;
+  }
+  aside.open {
+    display: flex;
+  }
+  .cover {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    background: #09263799;
+  }
+  .bar {
+    display: flex;
+    position: fixed;
+    inset: auto 0 0;
+    justify-content: space-around;
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+    background: white;
+    border-top: 1px solid var(--line);
+    z-index: 3;
+  }
+  .bar a {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    color: var(--sub);
+    font-size: 12px;
+  }
+  .bar .active {
+    color: var(--green);
+  }
+  .mobile {
+    display: inline-block;
+  }
+  header {
+    min-height: 60px;
+  }
+  header strong {
+    margin-right: auto;
+  }
+  header .inline span:first-child {
+    display: none;
+  }
+  .page {
+    padding: 24px 4% 105px;
+    gap: 18px;
+  }
+  .box {
+    padding: 18px;
+  }
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero {
+    padding: 24px;
+  }
+  .hero p {
+    max-width: 75%;
+  }
+  .hero h2 {
+    font-size: 24px;
+  }
+  .welcome .box {
+    padding: 20px;
+  }
+  .hero {
+    background-image:
+      linear-gradient(90deg, #0e384c 28%, #0e384ca8 65%, #0e384c00 100%),
+      url("/trilha.svg");
+    background-size:
+      100% 100%,
+      100% 190%;
+  }
+  .metric h2 {
+    font-size: 24px;
+  }
+}

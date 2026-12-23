@@ -1,0 +1,89 @@
+:host {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.tiles {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+.tile {
+  grid-template-rows: auto auto auto 1fr auto;
+  color: var(--ink);
+  gap: 10px;
+}
+.tile:hover {
+  border-color: var(--green);
+  text-decoration: none;
+  filter: none;
+}
+.tile strong,
+.tile i-lucide {
+  color: var(--green);
+}
+.tile p {
+  font-weight: 500;
+}
+.text {
+  white-space: pre-wrap;
+  line-height: 1.85;
+  font-size: 17px;
+  color: var(--ink);
+  max-width: 74ch;
+}
+.study-card {
+  justify-items: center;
+  text-align: center;
+  padding-block: 40px;
+  border-top: 4px solid var(--green);
+}
+.study-card .inline {
+  justify-content: center;
+}
+.study-card h2 {
+  font-size: 24px;
+}
+.grades {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  width: min(100%, 560px);
+}
+.grades button {
+  display: grid;
+  gap: 2px;
+  padding: 12px 5px;
+}
+.grades button:first-child {
+  color: #9b4229;
+  background: #fff7ee;
+  border-color: #f3cfac;
+}
+.grades button:nth-child(3) {
+  background: var(--soft);
+}
+@media (max-width: 550px) {
+  .grades {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.inline {
+  gap: 16px;
+}
+textarea {
+  min-height: 115px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--green);
+}
+details p {
+  margin: 12px 0;
+}
+.line.row {
+  gap: 12px;
+  flex-wrap: nowrap;
+}

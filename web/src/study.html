@@ -1,0 +1,994 @@
+@if (page() === "/onboarding") {
+  <div class="welcome">
+    <div class="brand"><img src="mark.svg" alt="" />MedTrilha</div>
+    <div class="box stack">
+      <small>PRIMEIRO ACESSO</small>
+      <h2>Monte sua rotina de revisão</h2>
+      <p>
+        Escolha quantas questões quer fazer por vez. Os erros voltam em 10
+        minutos e os acertos voltam depois de alguns dias.
+      </p>
+      <ng-container *ngTemplateOutlet="config" />
+      <button (click)="api.logout()">Sair da conta</button>
+    </div>
+  </div>
+} @else {
+  <mt-shell [links]="links">
+    @if (run(); as r) {
+      <div class="row">
+        <h2>{{ r.finishedAt ? "Resultado" : modes[r.mode] }}</h2>
+        @if (r.deadline && !r.finishedAt) {
+          <strong class="pill"><i-lucide name="clock" /> {{ clock() }}</strong>
+        }
+        <a routerLink="/app">{{
+          r.finishedAt ? "Voltar para hoje" : "Sair e continuar depois"
+        }}</a>
+      </div>
+      @if (r.score; as s) {
+        <div class="cards">
+          <section class="box metric">
+            <small>Acertos / total</small>
+            <h2>{{ s.correct }} / {{ s.total }}</h2>
+          </section>
+          <section class="box metric">
+            <small>Erros</small>
+            <h2>{{ s.wrong }}</h2>
+          </section>
+          <section class="box metric">
+            <small>Omissões</small>
+            <h2>{{ s.omitted }}</h2>
+          </section>
+          <section class="box metric">
+            <small>Acerto entre respondidas</small>
+            <h2>{{ percent(s.correct, s.answered) }}</h2>
+          </section>
+        </div>
+      }
+      @if (r.finishedAt) {
+        <div class="info row">
+          <strong>{{
+            scheduled()
+              ? scheduled() + " com próxima revisão registrada"
+              : "Agenda mantida"
+          }}</strong>
+          <a routerLink="/app/revisoes">Continuar revisões →</a>
+        </div>
+      }
+      <div class="session">
+        @if (current(); as q) {
+          <section class="box stack">
+            <div class="row">
+              <strong
+                >Questão {{ index() + 1 }} de {{ r.answers.length }}</strong
+              >
+              @if (!r.finishedAt) {
+                <button
+                  (click)="save(true)"
+                  [disabled]="api.busy()"
+                  class="inline"
+                >
+                  <i-lucide name="flag" />{{
+                    q.flagged
+                      ? "Desmarcar"
+                      : "Marcar para
+          revisar"
+                  }}
+                </button>
+              }
+            </div>
+            <small
+              >{{ q.question.area }} ·
+              {{
+                q.question.demo
+                  ? "Demonstração não oficial"
+                  : q.question.exam
+                    ? q.question.exam + " · C1 · " + q.question.number1
+                    : "Autoral revisada"
+              }}
+              @if (q.question.inepOfficial) {
+                <br />Inep · sem revisão adicional da MedTrilha
+              }
+            </small>
+            <h3 style="white-space: pre-line">{{ q.question.prompt }}</h3>
+            @if (q.question.figure) {
+              <img
+                [src]="'/api/study/questions/' + q.question.id + '/figure'"
+                style="max-width: 100%; height: auto"
+                alt="Figura da questão"
+              />
+            }
+            @for (opt of q.question.options; track $index) {
+              <button
+                class="option"
+                [class.picked]="selection() === $index"
+                [attr.aria-pressed]="selection() === $index"
+                [class.correct]="q.correct === $index"
+                [class.wrong]="
+                  q.correct !== undefined &&
+                  selection() === $index &&
+                  q.correct !== $index
+                "
+                (click)="select($index)"
+              >
+                <b>{{ "ABCD"[$index] }}</b>{{ opt }}
+                @if (q.correct === $index) {
+                  <i-lucide name="check" />
+                }
+              </button>
+            }
+            @if (q.correct !== undefined) {
+              <div class="info">
+                <strong
+                  >{{
+                    q.selected === null
+                      ? "Sem resposta"
+                      : q.selected === q.correct
+                        ? "Resposta correta"
+                        : "Resposta incorreta"
+                  }}
+                  · Gabarito {{ "ABCD"[q.correct] }}</strong
+                ><br />{{ q.explanation }}
+                @if (q.source && !q.question.demo) {
+                  <p>
+                    <a
+                      [href]="q.source"
+                      rel="noopener noreferrer"
+                      target="_blank"
+                      >Referência ↗</a
+                    >
+                  </p>
+                }
+              </div>
+              @if (q.nextDue) {
+                <div class="return">
+                  <i-lucide name="calendar-days" /> Revisão agendada ao encerrar
+                  ·
+                  {{ q.nextDue | date: "dd/MM/yyyy 'às' HH:mm" : "-0300" }}
+                  (Brasília)
+                </div>
+              } @else if (!r.finishedAt) {
+                <div class="return">
+                  <i-lucide name="rotate-ccw" />
+                  {{
+                    q.selected !== q.correct
+                      ? "Ao encerrar, esta questão volta em 10 minutos."
+                      : "Ao encerrar, confira a data da próxima revisão."
+                  }}
+                </div>
+              }
+              @if (savedCard() === q.question.id) {
+                <p role="status">Flashcard adicionado à fila de hoje.</p>
+              } @else if (draftCard; as card) {
+                <form class="box" ngNativeValidate (ngSubmit)="saveCard()">
+                  <div class="row">
+                    <strong>Flashcard · {{ card.deck }}</strong
+                    ><button type="button" (click)="draftCard = null">
+                      Cancelar
+                    </button>
+                  </div>
+                  <label
+                    >Pergunta de revisão<textarea
+                      name="front"
+                      [(ngModel)]="card.front"
+                      required
+                      minlength="2"
+                      maxlength="800"
+                    ></textarea>
+                  </label>
+                  <label
+                    >Resposta nas suas palavras<textarea
+                      name="back"
+                      [(ngModel)]="card.back"
+                      required
+                      minlength="2"
+                      maxlength="2400"
+                    ></textarea>
+                  </label>
+                  <small>Cartão privado. Evite dados de pacientes.</small>
+                  <button class="primary" [disabled]="api.busy()">
+                    Adicionar à fila de hoje
+                  </button>
+                </form>
+              } @else {
+                <button class="secondary" (click)="openCard()">
+                  <i-lucide name="layers" /> Criar flashcard da questão
+                </button>
+              }
+            } @else if (immediate()) {
+              <div class="row">
+                <label
+                  >Confiança<select [(ngModel)]="confidence">
+                    <option>Chute</option>
+                    <option>Incerto</option>
+                    <option>Seguro</option>
+                  </select></label
+                >
+                <button
+                  class="primary"
+                  (click)="save(false)"
+                  [disabled]="selection() === null || api.busy()"
+                >
+                  Confirmar resposta
+                </button>
+              </div>
+            } @else {
+              <small role="status"
+                >{{
+                  api.busy()
+                    ? "Salvando…"
+                    : q.selected === null
+                      ? "Escolha uma
+        alternativa."
+                      : "Resposta salva."
+                }}
+                Correção ao encerrar.</small
+              >
+            }
+            <div class="row">
+              <button
+                [disabled]="!index() || api.busy() || unconfirmed()"
+                (click)="go(index() - 1)"
+              >
+                Anterior
+              </button>
+              @if (index() + 1 < r.answers.length) {
+                <button
+                  class="primary"
+                  [disabled]="api.busy() || unconfirmed()"
+                  (click)="go(index() + 1)"
+                >
+                  Próxima <i-lucide name="arrow-right" />
+                </button>
+              } @else if (r.finishedAt) {
+                <a routerLink="/app/desempenho">Ver desempenho</a>
+              }
+            </div>
+          </section>
+        }
+        <section class="box stack">
+          <h3>Cartão-resposta</h3>
+          @if (!r.finishedAt) {
+            <small
+              >Ao encerrar, as respostas atualizam sua agenda. A bandeira reduz
+              o intervalo de acertos seguros.</small
+            >
+          }
+          @if (immediate() && selection() !== current().selected) {
+            <small>Confirme a alternativa escolhida antes de avançar.</small>
+          }
+          <div class="inline">
+            @for (a of r.answers; track a.position) {
+              <button
+                class="number"
+                [class.done]="a.selected !== null"
+                [class.current]="a.position === index()"
+                [disabled]="api.busy() || unconfirmed()"
+                (click)="go(a.position)"
+              >
+                {{ a.position + 1 }}{{ a.flagged ? " ⚑" : "" }}
+              </button>
+            }
+          </div>
+          <small
+            >Use A, B, C ou D para selecionar. As questões respondidas ficam
+            preenchidas.</small
+          >
+          @if (!r.finishedAt) {
+            <button
+              class="secondary"
+              [disabled]="
+                api.busy() ||
+                (r.mode === 'study' && selection() !== current().selected)
+              "
+              (click)="finish()"
+            >
+              Encerrar sessão
+            </button>
+          }
+        </section>
+      </div>
+    } @else if (home(); as h) {
+      @if (page() === "/app") {
+        <div class="row">
+          <div>
+            <p class="overline">
+              {{ h.today | date: "dd/MM/yyyy" : "UTC" }} · {{ profile.goal }}
+            </p>
+            <h2>Olá, {{ api.user()?.name?.split(" ")?.[0] }}!</h2>
+          </div>
+          <a class="tune" routerLink="/app/configuracoes"
+            ><i-lucide name="settings" /> Blocos de {{ profile.batch }}</a
+          >
+        </div>
+      } @else {
+        <h2>{{ title() }}</h2>
+      }
+      @if (active() && page() !== "/app") {
+        <a class="info" [routerLink]="path(active()!)"
+          >Você tem uma sessão em andamento. Retomar →</a
+        >
+      }
+      @if (page() === "/app" || page() === "/app/revisoes") {
+        <section class="focus">
+          <div class="focus-copy">
+            <div class="tag">
+              <i-lucide name="rotate-ccw" [size]="16" /> REVISÃO ESPAÇADA
+            </div>
+            @if (active(); as currentRun) {
+              <h2>Continue sua sessão</h2>
+              <p>
+                {{ modes[currentRun.mode] }} em andamento. Encerre a sessão para
+                atualizar a agenda.
+              </p>
+              <a class="primary" [routerLink]="path(currentRun)"
+                >Retomar sessão <i-lucide name="arrow-right"
+              /></a>
+            } @else {
+              <h2>
+                {{
+                  ready().length
+                    ? ready().length +
+                      (ready().length === 1
+                        ? " revisão disponível"
+                        : " revisões disponíveis")
+                    : agenda().length || done()
+                      ? "Revisões em dia"
+                      : "Comece sua primeira revisão"
+                }}
+              </h2>
+              @if (ready().length) {
+                <p>
+                  {{ questions() }}
+                  {{ questions() === 1 ? "questão" : "questões" }} ·
+                  {{ flashcards() }}
+                  {{ flashcards() === 1 ? "flashcard" : "flashcards" }}
+                  @if (overdue()) {
+                    · {{ overdue() }}
+                    {{ overdue() === 1 ? "atrasada" : "atrasadas" }}
+                  }
+                </p>
+                @if (ready()[0].kind === "card") {
+                  <a class="primary" routerLink="/app/flashcards"
+                    >Revisar flashcards <i-lucide name="arrow-right"
+                  /></a>
+                } @else {
+                  <button
+                    class="primary"
+                    (click)="batch(true)"
+                    [disabled]="api.busy()"
+                  >
+                    Revisar {{ batchSize() }}
+                    {{ batchSize() === 1 ? "questão" : "questões" }}
+                    <i-lucide name="arrow-right" />
+                  </button>
+                }
+              } @else {
+                @if (next(); as soon) {
+                  <p>
+                    Próxima revisão em
+                    {{ soon.due | date: "dd/MM 'às' HH:mm" : "-0300" }} ·
+                    {{ soon.area }}.
+                  </p>
+                } @else {
+                  <p>
+                    Responda questões ou crie flashcards. Cada resposta define
+                    quando o item volta.
+                  </p>
+                }
+                @if (h.fresh) {
+                  <button
+                    class="primary"
+                    (click)="batch(false)"
+                    [disabled]="api.busy()"
+                  >
+                    Praticar questões novas <i-lucide name="arrow-right" />
+                  </button>
+                } @else {
+                  <a class="primary" routerLink="/app/flashcards"
+                    >Criar flashcard <i-lucide name="plus"
+                  /></a>
+                }
+              }
+            }
+          </div>
+          <div class="gauge" [style.--sweep]="progress() + '%'">
+            <div>
+              @if (todayTotal()) {
+                <b
+                  >{{ done() }}<span> / {{ todayTotal() }}</span></b
+                ><small>Feitas hoje</small>
+              } @else {
+                <i-lucide
+                  style="justify-self: center; color: #9cf6d7"
+                  name="calendar-days"
+                  [size]="24"
+                />
+                <small>Hoje</small>
+              }
+            </div>
+          </div>
+        </section>
+        <div class="channels">
+          <section class="box channel">
+            <span class="glyph"
+              ><i-lucide name="list-checks" [size]="22"
+            /></span>
+            <div>
+              <strong>Questões</strong>
+              <p>
+                {{ questions() }} para revisar · {{ h.questionDone }}
+                {{ h.questionDone === 1 ? "feita" : "feitas" }} hoje
+              </p>
+            </div>
+            @if (questions() && !active()) {
+              <button (click)="batch(true)" [disabled]="api.busy()">
+                Revisar <i-lucide name="chevron-right" />
+              </button>
+            } @else {
+              <a routerLink="/app/questoes"
+                >Explorar <i-lucide name="chevron-right"
+              /></a>
+            }
+          </section>
+          <section class="box channel">
+            <span class="glyph violet"
+              ><i-lucide name="layers" [size]="22"
+            /></span>
+            <div>
+              <strong>Flashcards</strong>
+              <p>
+                {{ flashcards() }} para revisar · {{ h.cardDone }}
+                {{ h.cardDone === 1 ? "feito" : "feitos" }} hoje
+              </p>
+            </div>
+            <a routerLink="/app/flashcards"
+              >{{ flashcards() ? "Revisar" : "Abrir" }}
+              <i-lucide name="chevron-right"
+            /></a>
+          </section>
+        </div>
+      }
+      @if (
+        page() === "/app" ||
+        page() === "/app/revisoes" ||
+        page() === "/app/plano"
+      ) {
+        <section class="box agenda">
+          <div class="row">
+            <h3>Próximos 7 dias</h3>
+            <div class="key"><span>Questões</span><span>Flashcards</span></div>
+          </div>
+          <div class="week">
+            @for (d of week(); track d.day) {
+              <button
+                (click)="selectedDay.set($index); queueFilter.set('all')"
+                [attr.aria-pressed]="selectedDay() === $index"
+                [attr.aria-label]="
+                  d.label +
+                  ' ' +
+                  d.day +
+                  ', ' +
+                  d.questions +
+                  ' questões e ' +
+                  d.cards +
+                  ' flashcards'
+                "
+              >
+                <small>{{ d.label }}</small>
+                <b>{{ d.day | date: "dd" : "UTC" }}</b>
+                <div class="column">
+                  <i [style.height.%]="d.cardBar"></i
+                  ><i [style.height.%]="d.questionBar"></i>
+                </div>
+                <strong>{{ d.items.length }}</strong>
+              </button>
+            }
+          </div>
+          <div class="row caption">
+            <small>Hoje inclui atrasos. Horário de Brasília.</small>
+            @if (page() === "/app/revisoes") {
+              <button
+                (click)="selectedDay.set(-1); queueFilter.set('all')"
+                [attr.aria-pressed]="selectedDay() === -1"
+              >
+                Todas as datas
+              </button>
+            } @else {
+              <a routerLink="/app/revisoes">Ver revisões →</a>
+            }
+          </div>
+          <div class="row summary">
+            <strong>{{
+              selectedDay() === -1
+                ? "Agenda completa"
+                : selectedDay() === 0
+                  ? "Fila de hoje"
+                  : "Revisões de " +
+                    (week()[selectedDay()].day | date: "dd/MM" : "UTC")
+            }}</strong>
+            @if (page() === "/app/revisoes") {
+              <select
+                aria-label="Tipo de revisão"
+                [ngModel]="queueFilter()"
+                (ngModelChange)="queueFilter.set($event)"
+              >
+                <option value="all">Todos os tipos</option>
+                <option value="question">Questões</option>
+                <option value="card">Flashcards</option>
+              </select>
+            }
+          </div>
+          @for (
+            item of visibleItems().slice(
+              0,
+              page() === "/app/revisoes" ? undefined : 3
+            );
+            track item.id
+          ) {
+            <div class="line row">
+              <div class="item">
+                <span class="glyph" [class.violet]="item.kind === 'card'"
+                  ><i-lucide
+                    [name]="item.kind === 'card' ? 'layers' : 'list-checks'"
+                /></span>
+                <div>
+                  <strong>{{ item.title }}</strong>
+                  <p>
+                    {{ item.area }} ·
+                    {{ item.kind === "card" ? "Flashcard" : "Questão" }}
+                  </p>
+                </div>
+              </div>
+              @if (due(item.due)) {
+                @if (item.day < h.today) {
+                  <small class="late"
+                    >Desde {{ item.due | date: "dd/MM" : "-0300" }}</small
+                  >
+                }
+                @if (item.kind === "question") {
+                  <button
+                    [disabled]="!!active() || api.busy()"
+                    (click)="start(item.id)"
+                  >
+                    Revisar questão
+                  </button>
+                } @else {
+                  <a routerLink="/app/flashcards">Abrir fila de cartões</a>
+                }
+              } @else {
+                <small class="when"
+                  ><i-lucide name="clock" [size]="15" />
+                  {{ item.due | date: "dd/MM · HH:mm" : "-0300" }}</small
+                >
+              }
+            </div>
+          } @empty {
+            <p class="empty">
+              {{
+                agenda().length
+                  ? "Sem revisões nesta seleção."
+                  : "A agenda começa com uma questão respondida ou um novo flashcard."
+              }}
+            </p>
+          }
+          @if (page() !== "/app/revisoes" && visibleItems().length > 3) {
+            <a routerLink="/app/revisoes">Ver lista completa →</a>
+          }
+        </section>
+        @if (page() === "/app/revisoes") {
+          <section class="box stack">
+            <h3>Quando cada item volta?</h3>
+            <p>
+              Erros voltam em 10 minutos. No primeiro acerto, a questão volta em
+              1 dia ou em 3 dias se você marcou “Seguro”. Se marcou a bandeira,
+              a revisão vem mais cedo.
+            </p>
+            <p>
+              Acertos na data prevista aumentam o intervalo. Praticar antes da
+              hora mantém a data se você acertar. Nos flashcards, escolha o
+              intervalo ao revelar a resposta.
+            </p>
+            <a routerLink="/app/configuracoes">Ajustar tamanho dos blocos →</a>
+          </section>
+        }
+      }
+      @if (page() === "/app") {
+        <a class="box row report" routerLink="/app/desempenho">
+          <div>
+            <strong>Questões respondidas</strong>
+            <p>
+              {{ h.score.answered }} no total · {{ h.reviewed.answered }} em
+              revisões
+            </p>
+          </div>
+          <span>Ver desempenho <i-lucide name="arrow-right" /></span>
+        </a>
+      }
+      @if (page() === "/app/desempenho") {
+        <div class="cards">
+          <section class="box metric">
+            <small>Acertos nas revisões</small>
+            <h2>{{ percent(h.reviewed.correct, h.reviewed.answered) }}</h2>
+            <small
+              >{{ h.reviewed.correct }} de
+              {{ h.reviewed.answered }} questões</small
+            >
+          </section>
+          <section class="box metric">
+            <small>Revisões feitas hoje</small>
+            <h2>{{ done() }}</h2>
+            <small
+              >{{ h.questionDone }} questões · {{ h.cardDone }} cartões</small
+            >
+          </section>
+          <section class="box metric">
+            <small>Questões respondidas</small>
+            <h2>{{ h.score.answered }}</h2>
+            <small
+              >{{ percent(h.score.correct, h.score.answered) }} de
+              acertos</small
+            >
+          </section>
+          <a class="box metric" routerLink="/app/erros"
+            ><small>Erros pendentes</small>
+            <h2>{{ pending().length }}</h2>
+            <small>Ver caderno →</small></a
+          >
+        </div>
+        <p>
+          Os acertos nas revisões consideram questões respondidas a partir da
+          data marcada. A porcentagem geral também inclui questões novas e
+          treinos antecipados.
+        </p>
+      }
+      @if (page() === "/app/plano") {
+        <section class="box">
+          <div class="row">
+            <h3>Agenda de estudos</h3>
+            <a routerLink="/app/configuracoes">Replanejar</a>
+          </div>
+          <p>
+            Comece pelos itens disponíveis acima. Use o restante do tempo para
+            estudar as áreas do plano. {{ completed() }} de
+            {{ h.tasks.length }} blocos concluídos.
+          </p>
+          @for (t of tasks(); track t.id) {
+            <div class="line row">
+              <div class="inline">
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="'Concluir ' + t.area"
+                  [checked]="t.done"
+                  (change)="task(t.id, t.done ? 'undo' : 'done')"
+                />
+                <div>
+                  <strong [class.strike]="t.done">{{ t.area }}</strong>
+                  <p>
+                    {{ t.date | date: "dd/MM" : "UTC" }} · {{ t.minutes }} min
+                  </p>
+                </div>
+              </div>
+              @if (!t.done) {
+                <button (click)="task(t.id, 'later')">Adiar um dia</button>
+              }
+            </div>
+          } @empty {
+            <p>Sem pendências. Consulte seu plano ou crie uma nova semana.</p>
+          }
+        </section>
+      }
+      @if (
+        page().startsWith("/app/aulas") ||
+        page() === "/app/flashcards" ||
+        page() === "/app/tutor"
+      ) {
+        <mt-library [page]="page()" />
+      }
+      @if (bank()) {
+        @if (questions() && !active()) {
+          <div class="box row">
+            <strong>{{ questions() }} na fila de revisão</strong
+            ><button
+              class="secondary"
+              [disabled]="api.busy()"
+              (click)="batch(true)"
+            >
+              Revisar primeiro
+            </button>
+          </div>
+        }
+        <p>
+          Ao encerrar {{ f.mode === "mock" ? "o simulado" : "o treino" }}, cada
+          resposta atualiza sua agenda. Omissões mantêm a data anterior.
+        </p>
+        <p class="info">
+          As questões oficiais do Inep usam o gabarito definitivo, sem revisão
+          adicional da MedTrilha. As autorais têm parecer registrado. Os
+          exercícios de demonstração usam aritmética e cenários fictícios.
+        </p>
+        <form class="box" ngNativeValidate (ngSubmit)="start()">
+          <label
+            >Origem<select
+              name="catalog"
+              [(ngModel)]="f.catalog"
+              (ngModelChange)="count()"
+            >
+              <option value="all">Todas as origens</option>
+              <option value="inep">ENAMED · Inep</option>
+              <option value="clinical">Autorais revisadas</option>
+              <option value="demo">Demonstração</option>
+            </select></label
+          >
+          <div class="grid">
+            <label
+              >Área<select
+                name="area"
+                [(ngModel)]="f.area"
+                (ngModelChange)="count()"
+              >
+                <option value="">Todas as áreas</option>
+                @for (a of h.areas; track a.area) {
+                  <option>{{ a.area }}</option>
+                }
+              </select></label
+            >
+            <label
+              >Histórico<select
+                name="history"
+                [(ngModel)]="f.status"
+                (ngModelChange)="count()"
+              >
+                <option value="all">Todas as questões</option>
+                <option value="due">Revisão disponível</option>
+                <option value="new">Não respondidas</option>
+                <option value="answered">Respondidas</option>
+                <option value="wrong">Erros pendentes</option>
+              </select></label
+            >
+          </div>
+          <label
+            >Busca por tema ou enunciado<input
+              type="search"
+              name="search"
+              [(ngModel)]="f.search"
+              (ngModelChange)="count()"
+              placeholder="Ex. média"
+          /></label>
+          <div class="grid">
+            @if (page() === "/app/questoes") {
+              <label
+                >Correção<select name="mode" [(ngModel)]="f.mode">
+                  <option value="study">Estudo · imediata</option>
+                  <option value="blind">Treino cego · ao final</option>
+                </select></label
+              >
+            } @else {
+              <label
+                >Tempo em minutos<input
+                  type="number"
+                  min="1"
+                  max="600"
+                  name="minutes"
+                  required
+                  [(ngModel)]="f.minutes"
+              /></label>
+            }
+            <label
+              >Quantidade de questões<input
+                type="number"
+                min="1"
+                [max]="available()"
+                name="size"
+                required
+                [(ngModel)]="f.size"
+            /></label>
+          </div>
+          <p>
+            {{ available() }} questão(ões) disponíveis.
+            {{
+              f.mode === "mock"
+                ? "O
+      cronômetro continua mesmo ao sair."
+                : ""
+            }}
+          </p>
+          <button
+            class="primary"
+            [disabled]="api.busy() || !available() || !!active()"
+          >
+            {{ f.mode === "mock" ? "Iniciar simulado" : "Iniciar treino" }}
+          </button>
+        </form>
+      }
+      @if (page() === "/app/erros") {
+        <section class="box">
+          <div class="row">
+            <h3>{{ pending().length }} erros pendentes</h3>
+            <a routerLink="/app/revisoes">Ver agenda →</a>
+          </div>
+          <p>
+            Após um acerto, o erro fica resolvido e a questão continua na
+            revisão espaçada.
+          </p>
+          @for (item of errors(); track item.questionId) {
+            <div class="line row">
+              <div>
+                <strong>{{ item.question.topic }}</strong>
+                <p>
+                  {{ item.question.area }} · {{ item.mistakes }} erro(s) ·
+                  {{ item.resolved ? "Resolvido" : "Pendente" }}
+                </p>
+                <small>{{
+                  due(item.due)
+                    ? "Revisão disponível"
+                    : "Revisar em " + (item.due | date: "dd/MM HH:mm" : "-0300")
+                }}</small>
+              </div>
+              <button
+                class="secondary"
+                [disabled]="!!active() || api.busy()"
+                (click)="start(item.questionId)"
+              >
+                {{ due(item.due) ? "Revisar" : "Praticar antes" }}
+              </button>
+            </div>
+          } @empty {
+            <p>Os erros das sessões encerradas aparecerão aqui.</p>
+          }
+        </section>
+      }
+      @if (page() === "/app/desempenho") {
+        <section class="box">
+          <h3>Acertos por área</h3>
+          <p>
+            Resultados de treino, incluindo demonstrações. As amostras não
+            estimam proficiência ou nota oficial.
+          </p>
+          @for (a of h.areas; track a.area) {
+            <div class="line row">
+              <strong>{{ a.area }}</strong>
+              <div class="inline">
+                <progress [value]="a.correct" [max]="a.answered || 1"></progress
+                >{{ a.correct }} / {{ a.answered }} ·
+                {{ percent(a.correct, a.answered) }}
+              </div>
+            </div>
+          }
+        </section>
+      }
+      @if (page() === "/app/desempenho" || page() === "/app/simulados") {
+        <section class="box">
+          <h3>Histórico de sessões</h3>
+          @for (s of h.runs; track s.id) {
+            @if (page() !== "/app/simulados" || s.mode === "mock") {
+              <div class="line row">
+                <div>
+                  <strong>{{ modes[s.mode] }}</strong>
+                  <p>
+                    {{ s.startedAt | date: "dd/MM/yyyy HH:mm" }}
+                    @if (s.score) {
+                      · {{ s.score.correct }} acerto(s) em
+                      {{ s.score.total }} itens
+                    }
+                  </p>
+                </div>
+                <a [routerLink]="path(s)">{{
+                  s.finishedAt ? "Ver resultado" : "Retomar"
+                }}</a>
+              </div>
+            }
+          } @empty {
+            <p>Seu histórico aparecerá após a primeira sessão.</p>
+          }
+        </section>
+      }
+      @if (page() === "/app/configuracoes") {
+        <section class="box stack">
+          <p>{{ api.user()?.email }}</p>
+          <h3>Rotina de revisão</h3>
+          <p>
+            Replanejar substitui as tarefas futuras em aberto. Tarefas
+            concluídas e atrasadas são preservadas. Áreas com revisões
+            disponíveis e erros pendentes vêm primeiro. As datas de revisão são
+            mantidas, inclusive nos dias sem aula.
+          </p>
+          <ng-container *ngTemplateOutlet="config" />
+        </section>
+      }
+      @if (page() === "/app/enamed") {
+        @for (e of h.editions; track e.id) {
+          <section class="box stack">
+            <h3>ENAMED {{ e.year }} · {{ e.stage }}</h3>
+            <p>
+              {{ e.matrix }} · {{ e.items }} itens ·
+              {{ e.choices }} alternativas · {{ e.duration }} minutos
+            </p>
+            <a [href]="e.source" rel="noopener" target="_blank"
+              >Consultar edital no Inep ↗</a
+            ><small
+              >Formato consultado em 22/12/2026. Consulte eventuais retificações
+              na fonte.</small
+            >
+          </section>
+        }
+        <section class="box stack">
+          <h3>Próxima edição</h3>
+          <p>
+            Data e regras a confirmar. A MedTrilha é independente e não realiza
+            inscrições.
+          </p>
+          <a
+            href="https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enamed"
+            target="_blank"
+            rel="noopener"
+            >Portal oficial do ENAMED ↗</a
+          ><a
+            href="https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enamed/provas-e-gabaritos"
+            target="_blank"
+            rel="noopener"
+            >Provas e gabaritos ↗</a
+          >
+        </section>
+      }
+    } @else {
+      <p role="status">Carregando seus estudos…</p>
+    }
+  </mt-shell>
+}
+<ng-template #config
+  ><form ngNativeValidate (ngSubmit)="configure()">
+    <label
+      >Questões por bloco de revisão<input
+        name="batch"
+        type="number"
+        [(ngModel)]="profile.batch"
+        min="1"
+        max="50"
+        required
+      /><small>De 1 a 50. As revisões mais antigas vêm primeiro.</small></label
+    >
+    <label
+      >Etapa atual<select name="semester" [(ngModel)]="profile.semester">
+        @for (s of semesters; track s) {
+          <option>{{ s }}</option>
+        }
+      </select></label
+    >
+    <label
+      >Objetivo<input
+        name="goal"
+        [(ngModel)]="profile.goal"
+        required
+        minlength="2"
+        maxlength="120"
+    /></label>
+    <label
+      >Horas por semana<input
+        type="number"
+        min="1"
+        max="40"
+        name="hours"
+        required
+        [(ngModel)]="profile.hours"
+    /></label>
+    <div class="stack">
+      <strong>Dias disponíveis</strong>
+      <div class="inline">
+        @for (day of weekdays; track day) {
+          <button
+            type="button"
+            class="number"
+            [attr.aria-pressed]="profile.days.includes($index)"
+            [class.done]="profile.days.includes($index)"
+            (click)="toggle($index)"
+          >
+            {{ day }}
+          </button>
+        }
+      </div>
+    </div>
+    <button class="primary" [disabled]="api.busy() || !profile.days.length">
+      Gerar plano de 7 dias
+    </button>
+  </form></ng-template
+>

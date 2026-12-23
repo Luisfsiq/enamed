@@ -1,0 +1,356 @@
+@if (loading()) {
+  <p role="status">Carregando…</p>
+} @else {
+  @if (notice()) {
+    <div class="info" role="status">{{ notice() }}</div>
+  }
+  @if (editing) {
+    <form class="box" ngNativeValidate (ngSubmit)="save()">
+      <div class="row">
+        <h3>{{ editId ? "Editar cartão" : "Novo flashcard" }}</h3>
+        <button type="button" (click)="editing = false">Cancelar</button>
+      </div>
+      <label
+        >Baralho<input
+          name="deck"
+          [(ngModel)]="form.deck"
+          maxlength="60"
+          required
+      /></label>
+      <label
+        >Frente<textarea
+          name="front"
+          [(ngModel)]="form.front"
+          required
+          minlength="2"
+          maxlength="800"
+          placeholder="O que quero lembrar?"
+        ></textarea>
+      </label>
+      <label
+        >Verso<textarea
+          name="back"
+          [(ngModel)]="form.back"
+          required
+          minlength="2"
+          maxlength="2400"
+          placeholder="Resposta em suas palavras"
+        ></textarea>
+      </label>
+      <p>Cartão privado. Não registre informações sobre pacientes.</p>
+      <button class="primary" [disabled]="api.busy()">Salvar cartão</button>
+    </form>
+  }
+  @if (page() === "/app/aulas") {
+    <div class="box stack">
+      <div class="row">
+        <strong
+          >{{ complete() }} de {{ catalog().lessons.length }} aulas
+          concluídas</strong
+        ><progress
+          [value]="complete()"
+          [max]="catalog().lessons.length || 1"
+        ></progress>
+      </div>
+      <div class="grid">
+        <input
+          type="search"
+          [(ngModel)]="search"
+          placeholder="Buscar tema, fonte ou área"
+          aria-label="Buscar aulas e fontes"
+        /><label class="inline"
+          ><input type="checkbox" [(ngModel)]="favorite" />Minhas
+          favoritas</label
+        >
+      </div>
+    </div>
+    <div class="tiles">
+      @for (l of lessons(); track l.id) {
+        <a class="box stack tile" [routerLink]="'/app/aulas/' + l.id">
+          <div class="row">
+            <i-lucide name="book-open" /><span class="pill">{{
+              l.status === "DEMO" ? "Demonstração" : "Revisada"
+            }}</span>
+          </div>
+          <small>{{ l.area }}</small>
+          <h3>{{ l.title }}</h3>
+          <p>{{ l.objective }}</p>
+          <strong
+            >{{
+              l.reading?.done
+                ? "Reler aula"
+                : l.reading
+                  ? "Continuar leitura"
+                  : "Ler aula"
+            }}
+            →</strong
+          ></a
+        >
+      } @empty {
+        <p>Nenhuma aula encontrada.</p>
+      }
+    </div>
+    @if (!favorite) {
+      <section class="box">
+        <h3>Acervo de fontes oficiais</h3>
+        <p>
+          Leituras externas para as sete áreas. Os links abrem a publicação
+          original em outra aba. Consulta em 22/12/2026.
+        </p>
+        @for (ref of refs(); track ref.source) {
+          <a
+            [href]="ref.source"
+            rel="noopener noreferrer"
+            target="_blank"
+            class="line row"
+            ><div>
+              <small>{{ ref.area }}</small><br />{{ ref.title }}
+              <p>{{ ref.sourceName }}</p>
+            </div>
+            <i-lucide name="arrow-up-right"
+          /></a>
+        } @empty {
+          <p>Nenhuma fonte encontrada.</p>
+        }
+      </section>
+    }
+  } @else if (page().startsWith("/app/aulas/")) {
+    <a routerLink="/app/aulas">← Voltar à biblioteca</a>
+    @if (lesson(); as l) {
+      <article class="box stack">
+        <small
+          >{{ l.area }} ·
+          {{
+            l.status === "DEMO"
+              ? "Demonstração não clínica"
+              : "Revisão registrada"
+          }}</small
+        >
+        <h2>{{ l.title }}</h2>
+        <div class="info">{{ l.objective }}</div>
+        @for (part of l.body.split("\n\n"); track $index) {
+          <p class="text">{{ part }}</p>
+        }
+        @if (l.source) {
+          <a [href]="l.source" target="_blank" rel="noopener noreferrer"
+            >{{ l.sourceName }} ↗</a
+          >
+        } @else {
+          <small>{{ l.sourceName }}</small>
+        }
+      </article>
+      <section class="box stack">
+        <label
+          >Anotação pessoal<textarea
+            [(ngModel)]="reading.note"
+            (ngModelChange)="notice.set('')"
+            maxlength="5000"
+            placeholder="Registre o que quer revisar, sem dados de pacientes."
+          ></textarea>
+        </label>
+        <div class="row">
+          <label class="inline"
+            ><input
+              type="checkbox"
+              [(ngModel)]="reading.favorite"
+              (change)="notice.set('')"
+            />Favorita</label
+          ><label class="inline"
+            ><input
+              type="checkbox"
+              [(ngModel)]="reading.done"
+              (change)="notice.set('')"
+            />Aula concluída</label
+          >
+        </div>
+        <div class="inline">
+          <button class="primary" (click)="saveReading()">
+            Salvar progresso</button
+          ><button class="secondary" (click)="fromLesson()">
+            Criar flashcard
+          </button>
+        </div>
+      </section>
+    } @else {
+      <p>Aula indisponível.</p>
+    }
+  } @else if (page() === "/app/flashcards") {
+    <div class="row">
+      <div>
+        <h3>{{ due().length }} para revisar</h3>
+        <p>{{ filtered().length }} cartão(ões) no total</p>
+      </div>
+      <button class="primary" (click)="edit()">
+        <i-lucide name="plus" /> Novo flashcard
+      </button>
+    </div>
+    <select
+      aria-label="Filtrar por baralho"
+      [(ngModel)]="deck"
+      (change)="reveal = false"
+    >
+      <option value="">Todos os baralhos</option>
+      @for (d of decks(); track d) {
+        <option>{{ d }}</option>
+      }
+    </select>
+    @if (!editing) {
+      @if (due()[0]; as c) {
+        <section class="box stack study-card">
+          <small>{{ c.deck }} · RECORDAÇÃO ATIVA</small>
+          <h2>{{ c.front }}</h2>
+          @if (!reveal) {
+            <button class="secondary" (click)="reveal = true">
+              Mostrar resposta
+            </button>
+          } @else {
+            <p class="text">{{ c.back }}</p>
+            <small>Como foi lembrar? Escolha quando o cartão volta.</small>
+            <div class="grades">
+              @for (label of grades; track label) {
+                <button
+                  class="secondary"
+                  [attr.aria-label]="label"
+                  [disabled]="api.busy()"
+                  (click)="update(c, 'rate', $index)"
+                >
+                  {{ label }} <small>{{ delay(c.intervals[$index]) }}</small>
+                </button>
+              }
+            </div>
+          }
+        </section>
+      } @else {
+        <div class="box stack">
+          <h3>
+            {{
+              cards().length ? "Revisões em dia" : "Crie seu primeiro cartão"
+            }}
+          </h3>
+          <p>
+            @if (filtered().length) {
+              Os cartões ativos voltam automaticamente na data marcada.
+            } @else {
+              Escreva uma pergunta na frente e a resposta no verso. Depois,
+              tente lembrar antes de revelar a resposta.
+            }
+          </p>
+          <a routerLink="/app/revisoes">Ver agenda de revisões →</a>
+        </div>
+      }
+    }
+    @if (filtered().length) {
+      <section class="box">
+        <h3>Meus cartões</h3>
+        @for (c of filtered(); track c.id) {
+          <div class="line stack">
+            <div>
+              <strong>{{ c.front }}</strong>
+              <p>
+                {{ c.deck }} ·
+                {{
+                  c.suspended
+                    ? "Suspenso"
+                    : "Próxima revisão em " +
+                      (c.due | date: "dd/MM/yyyy HH:mm" : "-0300") +
+                      " (Brasília)"
+                }}
+              </p>
+            </div>
+            <div class="inline">
+              <button (click)="edit(c)">Editar</button
+              ><button (click)="update(c, c.suspended ? 'resume' : 'pause')">
+                {{ c.suspended ? "Retomar" : "Suspender" }}</button
+              ><button (click)="update(c, 'restart')">Reiniciar</button
+              ><button (click)="historyId = historyId === c.id ? '' : c.id">
+                Histórico
+              </button>
+            </div>
+            @if (historyId === c.id) {
+              @for (r of c.history; track $index) {
+                <small
+                  >{{ r.createdAt | date: "dd/MM/yy HH:mm" }} ·
+                  {{ grades[r.grade] }} ·
+                  {{
+                    r.interval ? r.interval + " dia(s)" : "10 minutos"
+                  }}</small
+                >
+              } @empty {
+                <small>Sem avaliações.</small>
+              }
+            }
+          </div>
+        }
+      </section>
+    }
+  } @else {
+    <div class="info">
+      Uso educacional. Escolha uma aula e o tipo de ajuda. O tutor não recebe
+      casos reais, dados pessoais ou respostas de provas.
+    </div>
+    <form class="box" (ngSubmit)="tutor()">
+      <label
+        >Aula de referência<select name="topic" [(ngModel)]="topic">
+          @for (l of catalog().lessons; track l.id) {
+            <option [value]="l.id">{{ l.title }}</option>
+          }
+        </select></label
+      >
+      <label
+        >Como posso ajudar?<select name="mode" [(ngModel)]="mode">
+          <option value="explain">Explicar o conceito</option>
+          <option value="hint">Dar uma pista sem a resposta</option>
+          <option value="quiz">Fazer uma pergunta de revisão</option>
+        </select></label
+      >
+      <p>
+        {{
+          !selected()
+            ? "Nenhuma aula disponível."
+            : thread().enabled && selected()?.status === "PUBLISHED"
+              ? "IA habilitada. O trecho revisado será enviado à OpenAI."
+              : "Modo local. A consulta usa trechos e perguntas de estudo sem IA generativa."
+        }}
+      </p>
+      <button class="primary" [disabled]="api.busy() || !selected()">
+        {{ api.busy() ? "Consultando…" : "Consultar tutor" }}
+      </button>
+    </form>
+    @if (thread().replies.length) {
+      <div class="row">
+        <h3>Consultas recentes</h3>
+        <button class="danger" (click)="tutor('clear')">
+          Limpar histórico
+        </button>
+      </div>
+    }
+    @for (r of thread().replies; track r.id) {
+      <section class="box stack">
+        <small
+          >{{ labels[r.mode] }} ·
+          {{
+            r.provider === "openai"
+              ? "Gerado por IA · confira a fonte"
+              : r.provider === "fallback"
+                ? "IA indisponível · resposta local"
+                : "Resposta local"
+          }}</small
+        >
+        <h3>{{ r.topic }}</h3>
+        <p class="text">{{ r.answer }}</p>
+        <details>
+          <summary>Trecho usado</summary>
+          <p>{{ r.excerpt }}</p>
+          @if (r.source) {
+            <a [href]="r.source" target="_blank" rel="noopener noreferrer"
+              >Abrir referência ↗</a
+            >
+          }
+        </details>
+        <button (click)="tutor(r.id + '/report')" [disabled]="r.reported">
+          {{ r.reported ? "Problema registrado" : "Reportar problema" }}
+        </button>
+      </section>
+    }
+  }
+}

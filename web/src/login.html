@@ -1,0 +1,186 @@
+<main class="gateway">
+  <section class="scene">
+    <a class="brand" routerLink="/entrar"
+      ><img src="mark.svg" alt="" />MedTrilha</a
+    >
+    <div class="intro">
+      <div class="kicker"><span></span> REVISÃO ESPAÇADA · ENAMED</div>
+      <h1>Revise hoje.<br /><em>Lembre na prova.</em></h1>
+      <p>
+        Suas respostas definem quando cada questão e flashcard volta para a sua
+        agenda.
+      </p>
+    </div>
+  </section>
+  <section class="access">
+    <div class="entry">
+      @if (!login) {
+        <a class="back" routerLink="/entrar"
+          ><i-lucide name="arrow-left" [size]="17" />Voltar para o login</a
+        >
+      }
+      @if (login) {
+        <div class="door"><i-lucide name="lock-keyhole" [size]="24" /></div>
+      }
+      <h2>{{ mfa() ? "Verificação em duas etapas" : titles[page] }}</h2>
+      @if (page === "termos") {
+        <p>
+          O MedTrilha é uma ferramenta educacional independente em
+          desenvolvimento. Os exercícios de demonstração usam dados fictícios e
+          não oferecem orientação médica nem pontuação oficial.
+        </p>
+        <p>
+          O sistema armazena e-mail, nome, preferências, respostas, progresso e
+          eventos de acesso para manter a sua conta. Use dados de teste. Não
+          insira informações de pacientes ou compartilhe sua senha. Para excluir
+          a conta, procure o proprietário que enviou o convite.
+        </p>
+      } @else {
+        <p class="subtitle">
+          {{
+            mfa()
+              ? "Informe o código do seu aplicativo autenticador."
+              : login
+                ? "Entre para ver suas revisões de hoje."
+                : signup
+                  ? "Use o token que você recebeu para criar sua conta."
+                  : verify
+                    ? "Digite o código de confirmação para liberar seu acesso."
+                    : "Solicite um código para definir uma nova senha."
+          }}
+        </p>
+        @if (notice()) {
+          <div class="info" role="status">{{ notice() }}</div>
+        }
+        @if (local() && (verify || reset)) {
+          <div class="info">
+            Ambiente local · Consulte o código no arquivo mais recente de
+            <strong>.local/mail</strong> no servidor.
+          </div>
+        }
+        <form [formGroup]="form" ngNativeValidate (ngSubmit)="submit()">
+          @if (signup) {
+            <label
+              >Token de convite
+              <div class="field">
+                <i-lucide name="ticket" /><input
+                  formControlName="token"
+                  placeholder="Cole seu token"
+                  required
+                  autocomplete="off"
+                /></div
+            ></label>
+            <label
+              >Nome completo
+              <div class="field">
+                <i-lucide name="user-round" /><input
+                  formControlName="name"
+                  placeholder="Seu nome"
+                  minlength="2"
+                  required
+                  autocomplete="name"
+                /></div
+            ></label>
+          }
+          @if (!mfa()) {
+            <label
+              >E-mail
+              <div class="field">
+                <i-lucide name="mail" /><input
+                  type="email"
+                  formControlName="email"
+                  placeholder="seu@email.com"
+                  required
+                  autocomplete="email"
+                /></div
+            ></label>
+          }
+          @if (verify || mfa() || (reset && sent())) {
+            <label
+              >Código de verificação
+              <div class="field">
+                <i-lucide name="key-round" /><input
+                  formControlName="code"
+                  required
+                  autocomplete="one-time-code"
+                  placeholder="Insira o código"
+                /></div
+            ></label>
+          }
+          @if (!mfa() && (login || signup || (reset && sent()))) {
+            <div>
+              <div class="row">
+                <label for="password">{{
+                  reset ? "Nova senha" : "Senha"
+                }}</label>
+                @if (login) {
+                  <a routerLink="/recuperar-senha">Esqueci minha senha</a>
+                }
+              </div>
+              <div class="field">
+                <i-lucide name="lock-keyhole" /><input
+                  id="password"
+                  [type]="show ? 'text' : 'password'"
+                  formControlName="password"
+                  [placeholder]="
+                    login ? 'Digite sua senha' : 'Pelo menos 12 caracteres'
+                  "
+                  minlength="12"
+                  required
+                  [autocomplete]="login ? 'current-password' : 'new-password'"
+                /><button
+                  type="button"
+                  (click)="show = !show"
+                  [attr.aria-label]="show ? 'Ocultar senha' : 'Mostrar senha'"
+                >
+                  <i-lucide [name]="show ? 'eye-off' : 'eye'" />
+                </button>
+              </div>
+            </div>
+          }
+          @if (signup) {
+            <label class="inline"
+              ><input type="checkbox" formControlName="terms" required /> Aceito
+              os
+              <a routerLink="/termos" target="_blank">termos de uso</a></label
+            >
+          }
+          <button class="primary" [disabled]="api.busy()">
+            {{
+              api.busy()
+                ? "Aguarde…"
+                : login
+                  ? "Entrar"
+                  : signup
+                    ? "Criar conta"
+                    : verify
+                      ? "Confirmar e-mail"
+                      : sent()
+                        ? "Salvar nova senha"
+                        : "Solicitar código"
+            }}<i-lucide name="arrow-right" />
+          </button>
+        </form>
+        @if (login && !mfa()) {
+          <div class="or">ou</div>
+          <a routerLink="/cadastro" class="secondary"
+            ><i-lucide name="ticket" />Tenho um token de convite</a
+          >
+        }
+        @if (signup) {
+          <a class="center" routerLink="/confirmar"
+            >Já tenho um código de confirmação</a
+          >
+        }
+        @if (verify || (reset && sent())) {
+          <button class="center" (click)="requestCode()">
+            Solicitar novo código
+          </button>
+        }
+      }
+    </div>
+    <div class="foot">
+      <i-lucide name="shield-check" [size]="16" />Acesso privado por convite
+    </div>
+  </section>
+</main>

@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "emitDecoratorMetadata": true,
+    "outDir": "../dist/api",
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": ["*.ts"]
+}

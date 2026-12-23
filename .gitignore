@@ -1,0 +1,11 @@
+node_modules/
+.env
+.local/
+/dist/
+.railway/
+.env.*
+!.env.example
+.angular/
+test-results/
+playwright-report/
+*.log

@@ -1,0 +1,146 @@
+import { Component, importProvidersFrom, inject } from "@angular/core";
+import { bootstrapApplication } from "@angular/platform-browser";
+import {
+  provideRouter,
+  RouterOutlet,
+  Routes,
+  NavigationStart,
+  Router,
+} from "@angular/router";
+import {
+  LucideAngularModule,
+  Mail,
+  LockKeyhole,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  Ticket,
+  ShieldCheck,
+  ArrowLeft,
+  KeyRound,
+  UserRound,
+  House,
+  CalendarDays,
+  BookOpen,
+  ListChecks,
+  Timer,
+  RotateCcw,
+  ChartNoAxesCombined,
+  LibraryBig,
+  Settings,
+  LogOut,
+  Users,
+  ClipboardList,
+  Menu,
+  X,
+  Check,
+  ChevronRight,
+  ChevronLeft,
+  Plus,
+  Copy,
+  Flag,
+  Clock,
+  Target,
+  NotebookPen,
+  Search,
+  GraduationCap,
+  FileText,
+  ArrowUpRight,
+  Layers,
+  TriangleAlert,
+} from "lucide-angular";
+import { authGuard, ownerGuard, Api } from "./common";
+const login = () => import("./login").then((m) => m.Login);
+const study = () => import("./study").then((m) => m.Study);
+const routes: Routes = [
+  { path: "", redirectTo: "entrar", pathMatch: "full" },
+  ...["entrar", "cadastro", "recuperar-senha", "confirmar", "termos"].map(
+    (path) => ({ path, loadComponent: login }),
+  ),
+  { path: "onboarding", canActivate: [authGuard], loadComponent: study },
+  {
+    path: "admin",
+    canActivate: [ownerGuard],
+    loadComponent: () => import("./admin").then((m) => m.Admin),
+    children: [{ path: "**", children: [] }],
+  },
+  {
+    path: "app",
+    canActivate: [authGuard],
+    loadComponent: study,
+    children: [{ path: "**", children: [] }],
+  },
+  { path: "**", redirectTo: "entrar" },
+];
+@Component({
+  selector: "mt-root",
+  imports: [RouterOutlet],
+  template: `<router-outlet />
+    @if (api.error()) {
+      <div class="toast" role="alert">
+        {{ api.error()
+        }}<button (click)="api.error.set('')" aria-label="Fechar aviso">
+          ×
+        </button>
+      </div>
+    }`,
+})
+class Root {
+  api = inject(Api);
+  constructor() {
+    inject(Router).events.subscribe((e) => {
+      if (e instanceof NavigationStart) {
+        this.api.error.set("");
+        window.scrollTo(0, 0);
+      }
+    });
+  }
+}
+bootstrapApplication(Root, {
+  providers: [
+    provideRouter(routes),
+    importProvidersFrom(
+      LucideAngularModule.pick({
+        Mail,
+        LockKeyhole,
+        Eye,
+        EyeOff,
+        ArrowRight,
+        Ticket,
+        ShieldCheck,
+        ArrowLeft,
+        KeyRound,
+        UserRound,
+        House,
+        CalendarDays,
+        BookOpen,
+        ListChecks,
+        Timer,
+        RotateCcw,
+        ChartNoAxesCombined,
+        LibraryBig,
+        Settings,
+        LogOut,
+        Users,
+        ClipboardList,
+        Menu,
+        X,
+        Check,
+        ChevronRight,
+        ChevronLeft,
+        Plus,
+        Copy,
+        Flag,
+        Clock,
+        Target,
+        NotebookPen,
+        Search,
+        GraduationCap,
+        FileText,
+        ArrowUpRight,
+        Layers,
+        TriangleAlert,
+      }),
+    ),
+  ],
+});

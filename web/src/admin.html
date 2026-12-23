@@ -1,0 +1,476 @@
+<mt-shell [links]="links" [admin]="true">
+  <div class="row">
+    <h2>{{ title() }}</h2>
+    @if (title() === "Convites" && !secret()) {
+      <button class="primary" (click)="creating = !creating">
+        <i-lucide [name]="creating ? 'x' : 'plus'" />{{
+          creating ? "Cancelar" : "Gerar token"
+        }}
+      </button>
+    }
+    @if (title() === "Conteúdo") {
+      <button class="primary" (click)="creating = !creating">
+        {{ creating ? "Cancelar" : "Novo rascunho" }}
+      </button>
+    }
+  </div>
+  @if (api.busy()) {
+    <p role="status">Atualizando…</p>
+  }
+  @if (title() === "Convites" || title() === "Visão geral") {
+    <div class="cards">
+      @for (s of statuses; track s) {
+        <section class="box metric">
+          <small>{{ labels[s] }}</small>
+          <h2>{{ count(s) }}</h2>
+        </section>
+      }
+    </div>
+    @if (title() === "Visão geral") {
+      <section class="box">
+        <h3>Comunidade</h3>
+        <p>{{ users().length }} conta(s), incluindo o proprietário.</p>
+        <a routerLink="/admin/convites" class="link"
+          >Gerenciar convites <i-lucide name="arrow-right"
+        /></a>
+      </section>
+    } @else {
+      @if (creating) {
+        <form class="box" (ngSubmit)="create()" ngNativeValidate>
+          <h3>Novo convite</h3>
+          <div class="grid">
+            <label
+              >E-mail vinculado (opcional)<input
+                type="email"
+                name="email"
+                [(ngModel)]="email"
+            /></label>
+            <label
+              >Validade em dias<input
+                type="number"
+                name="days"
+                min="1"
+                max="90"
+                required
+                [(ngModel)]="days"
+            /></label>
+          </div>
+          <label
+            >Observação interna<input
+              name="note"
+              maxlength="200"
+              [(ngModel)]="note"
+          /></label>
+          <button class="primary" [disabled]="api.busy()">
+            Gerar convite de uso único
+          </button>
+        </form>
+      }
+      @if (secret()) {
+        <div class="box stack">
+          <h3>Copie agora e envie pelo seu canal de confiança</h3>
+          <p>O token será exibido somente desta vez.</p>
+          <code class="info">{{ secret() }}</code>
+          <div class="inline">
+            <button class="primary" (click)="copy()">
+              <i-lucide name="copy" />{{
+                copied() ? "Copiado" : "Copiar token"
+              }}</button
+            ><button (click)="secret.set('')">Fechar</button>
+          </div>
+        </div>
+      }
+      <section class="box stack">
+        <div class="grid">
+          <input
+            type="search"
+            [(ngModel)]="search"
+            placeholder="Buscar convite"
+            aria-label="Buscar convite"
+          />
+          <select [(ngModel)]="status" aria-label="Status">
+            <option value="">Todos os status</option>
+            @for (s of statuses; track s) {
+              <option [value]="s">{{ labels[s] }}</option>
+            }
+          </select>
+          <input type="date" [(ngModel)]="date" aria-label="Data de criação" />
+        </div>
+        @for (i of filtered(); track i.id) {
+          <div class="line row">
+            <div>
+              <strong>•••• {{ i.suffix }}</strong> ·
+              {{ i.email || "Sem vínculo" }}
+              <p>{{ i.note }}</p>
+              <small
+                >Criado em {{ i.createdAt | date: "dd/MM/yy HH:mm" }} · Vence em
+                {{ i.expiresAt | date: "dd/MM/yy HH:mm" }}</small
+              >
+              @if (i.student) {
+                <p>Usado por {{ i.student.email }}</p>
+              }
+            </div>
+            <div class="inline">
+              <span class="pill">{{ labels[i.status] }}</span>
+              @if (i.status === "AVAILABLE") {
+                <button
+                  class="danger"
+                  (click)="
+                    action(
+                      'invitations/' + i.id + '/revoke',
+                      'Revogar este convite definitivamente?'
+                    )
+                  "
+                >
+                  Revogar
+                </button>
+              }
+            </div>
+          </div>
+        } @empty {
+          <p>Nenhum convite encontrado.</p>
+        }
+      </section>
+    }
+  }
+  @if (title() === "Usuários") {
+    <section class="box">
+      @for (u of users(); track u.id) {
+        <div class="line row">
+          <div>
+            <strong>{{ u.name }}</strong>
+            <p>{{ u.email }}</p>
+          </div>
+          <div class="inline">
+            <span class="pill">{{
+              u.role === "OWNER"
+                ? "Proprietário"
+                : u.blocked
+                  ? "Bloqueado"
+                  : u.verified
+                    ? "Ativo"
+                    : "Aguardando confirmação"
+            }}</span>
+            @if (u.role !== "OWNER") {
+              <button
+                (click)="
+                  action(
+                    'users/' + u.id + '/status',
+                    u.blocked
+                      ? 'Reativar esta conta?'
+                      : 'Bloquear esta conta e encerrar todas as sessões?',
+                    { blocked: !u.blocked }
+                  )
+                "
+              >
+                {{ u.blocked ? "Reativar" : "Bloquear" }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </section>
+  }
+  @if (title() === "Auditoria") {
+    <section class="box">
+      @for (e of events(); track e.id) {
+        <div class="line">
+          <strong>{{ e.action }}</strong> · {{ e.actor?.name || "Visitante" }}
+          <p>{{ e.createdAt | date: "dd/MM/yyyy HH:mm" }} · {{ e.target }}</p>
+        </div>
+      } @empty {
+        <p>Sem eventos.</p>
+      }
+    </section>
+  }
+  @if (title() === "Conteúdo") {
+    <div class="info">
+      As provas oficiais do Inep usam o gabarito definitivo, sem revisão
+      adicional da MedTrilha. Para os demais materiais, confira a fonte, a
+      autorização de uso e o parecer profissional antes de publicar.
+    </div>
+    <div class="grid">
+      <select
+        aria-label="Tipo de conteúdo"
+        [(ngModel)]="kind"
+        (change)="reviewId = ''; stage = ''"
+      >
+        <option value="Question">Questões</option>
+        <option value="Lesson">Aulas</option></select
+      ><select aria-label="Etapa" [(ngModel)]="stage">
+        <option value="">Todas as etapas</option>
+        @for (
+          key of ["DRAFT", "REVIEWED", "PUBLISHED", "ARCHIVED"];
+          track key
+        ) {
+          <option [value]="key">{{ stages[key] }}</option>
+        }
+      </select>
+    </div>
+    @if (kind === "Question" && catalog().questions.length) {
+      <div class="grid">
+        <select aria-label="Prova" [(ngModel)]="exam">
+          <option value="">Todas as provas</option>
+          @for (name of exams(); track name) {
+            <option [value]="name">{{ name }}</option>
+          }
+        </select>
+        <select aria-label="Área de estudo" [(ngModel)]="area">
+          <option value="">Todas as áreas</option>
+          @for (a of catalog().areas; track a) {
+            <option>{{ a }}</option>
+          }
+        </select>
+        <select aria-label="Gabarito" [(ngModel)]="key">
+          <option value="">Todos os gabaritos</option>
+          @for (
+            k of ["VALID", "PENDING", "ANNULLED", "ADMIN_ANNULLED", "EXCLUDED"];
+            track k
+          ) {
+            <option [value]="k">{{ keys[k] }}</option>
+          }
+        </select>
+      </div>
+    }
+    @if (creating && kind === "Lesson") {
+      <form class="box" ngNativeValidate (ngSubmit)="save()">
+        <h3>Nova aula</h3>
+        <label
+          >Área<select required name="area" [(ngModel)]="lesson.area">
+            <option value="">Selecione</option>
+            @for (a of catalog().areas; track a) {
+              <option>{{ a }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Título<input
+            required
+            minlength="4"
+            name="title"
+            [(ngModel)]="lesson.title"
+        /></label>
+        <label
+          >Objetivo<input
+            required
+            minlength="10"
+            name="objective"
+            [(ngModel)]="lesson.objective"
+        /></label>
+        <label
+          >Texto da aula<textarea
+            required
+            rows="10"
+            minlength="80"
+            name="body"
+            [(ngModel)]="lesson.body"
+          ></textarea>
+        </label>
+        <label
+          >Instituição e título da fonte<input
+            required
+            name="sourceName"
+            [(ngModel)]="lesson.sourceName"
+        /></label>
+        <label
+          >Fonte HTTPS<input
+            type="url"
+            required
+            name="source"
+            [(ngModel)]="lesson.source"
+        /></label>
+        <button class="primary">Salvar rascunho</button>
+      </form>
+    }
+    @if (creating && kind === "Question") {
+      <form class="box" ngNativeValidate (ngSubmit)="save()">
+        <h3>Questão para revisão</h3>
+        <label
+          >Área<select name="area" required [(ngModel)]="draft.area">
+            <option value="">Selecione</option>
+            @for (a of catalog().areas; track a) {
+              <option>{{ a }}</option>
+            }
+          </select></label
+        ><label
+          >Tema<input name="topic" required [(ngModel)]="draft.topic" /></label
+        ><label
+          >Enunciado<textarea
+            name="prompt"
+            required
+            [(ngModel)]="draft.prompt"
+          ></textarea>
+        </label>
+        @for (letter of ["A", "B", "C", "D"]; track letter) {
+          <label
+            >Alternativa {{ letter
+            }}<input
+              [name]="letter"
+              required
+              [(ngModel)]="draft.options[$index]"
+          /></label>
+        }
+        <label
+          >Gabarito<select name="correct" [(ngModel)]="draft.correct">
+            @for (letter of ["A", "B", "C", "D"]; track letter) {
+              <option [ngValue]="$index">{{ letter }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Comentário<textarea
+            name="explanation"
+            required
+            [(ngModel)]="draft.explanation"
+          ></textarea></label
+        ><label
+          >Fonte HTTPS<input
+            name="source"
+            required
+            type="url"
+            [(ngModel)]="draft.source" /></label
+        ><button class="primary">Salvar rascunho</button>
+      </form>
+    }
+    <section class="box">
+      <h3>{{ items().length }} materiais</h3>
+      @for (q of items(); track q.id) {
+        <details class="line">
+          <summary style="cursor: pointer">
+            <span class="pill">{{ stages[q.status] }}</span>
+            @if (q.inepOfficial) {
+              <span class="pill"
+                >Inep · sem revisão adicional da MedTrilha</span
+              >
+            }
+            @if (q.exam) {
+              <small
+                >{{ q.exam }} · C1 nº {{ q.number1 }}
+                @if (q.number2) {
+                  · C2 nº {{ q.number2 }}
+                }
+              </small>
+              @if (q.keyStatus && q.keyStatus !== "VALID") {
+                <span class="pill">{{ keys[q.keyStatus] }}</span>
+              }
+            }
+            <strong>{{ q.title || q.topic }}</strong> · {{ q.area }}
+          </summary>
+          <div class="stack" style="margin-top: 16px">
+            @if (q.prompt) {
+              <p style="white-space: pre-line">{{ q.prompt }}</p>
+              @if (q.figure) {
+                <img
+                  loading="lazy"
+                  [src]="'/api/study/questions/' + q.id + '/figure'"
+                  style="max-width: 100%; height: auto"
+                  alt="Figura da questão"
+                />
+              }
+              @for (opt of q.options; track $index) {
+                <div>
+                  {{ "ABCD"[$index] }} · {{ opt }}
+                  {{ q.correct === $index ? "✓" : "" }}
+                </div>
+              }
+              <p>{{ q.explanation }}</p>
+            } @else {
+              <strong>{{ q.objective }}</strong>
+              <p style="white-space: pre-line">{{ q.body }}</p>
+            }
+            <a [href]="q.source" target="_blank" rel="noopener noreferrer"
+              >Conferir fonte ↗</a
+            >
+            @if (review(q); as r) {
+              <p>Revisão de {{ r.reviewer }} · {{ r.credential }}</p>
+              <p>{{ r.verdict }}</p>
+              <a [href]="r.evidence" target="_blank" rel="noopener noreferrer"
+                >Ver comprovante ↗</a
+              >
+            }
+            @if (q.keyStatus && q.keyStatus !== "VALID") {
+              <p>
+                Item de consulta. A publicação está bloqueada pela situação do
+                gabarito.
+              </p>
+            } @else if (q.status === "DRAFT") {
+              @if (reviewId === q.id) {
+                <form ngNativeValidate (ngSubmit)="submit(q, 'review')">
+                  <label
+                    >Nome do revisor<input
+                      required
+                      minlength="5"
+                      name="reviewer"
+                      [(ngModel)]="proof.reviewer"
+                  /></label>
+                  <label
+                    >Registro profissional e UF<input
+                      required
+                      minlength="4"
+                      name="credential"
+                      [(ngModel)]="proof.credential"
+                  /></label>
+                  <label
+                    >Parecer técnico e pedagógico<textarea
+                      required
+                      minlength="20"
+                      name="verdict"
+                      [(ngModel)]="proof.verdict"
+                    ></textarea>
+                  </label>
+                  <label
+                    >Link HTTPS para o parecer assinado<input
+                      type="url"
+                      required
+                      name="evidence"
+                      [(ngModel)]="proof.evidence"
+                  /></label>
+                  <label class="inline"
+                    ><input
+                      type="checkbox"
+                      required
+                      name="confirmed"
+                      [(ngModel)]="proof.confirmed"
+                    />Conferi a revisão humana, a fonte e a autorização de
+                    uso.</label
+                  >
+                  <button
+                    class="primary"
+                    [disabled]="!proof.confirmed || api.busy()"
+                  >
+                    Salvar parecer
+                  </button>
+                </form>
+              } @else {
+                <button class="secondary" (click)="record(q)">
+                  Registrar revisão
+                </button>
+              }
+            } @else if (q.status === "REVIEWED") {
+              <button class="primary" (click)="submit(q, 'publish')">
+                Publicar versão
+              </button>
+            } @else if (q.status === "PUBLISHED") {
+              <button class="danger" (click)="submit(q, 'archive')">
+                Arquivar
+              </button>
+            }
+          </div>
+        </details>
+      } @empty {
+        <p>Nenhum item nesta etapa.</p>
+      }
+    </section>
+    @if (catalog().reports.length) {
+      <section class="box">
+        <h3>Respostas do tutor sinalizadas</h3>
+        @for (r of catalog().reports; track r.id) {
+          <div class="line">
+            <strong>{{ r.topic }}</strong>
+            <p>{{ r.answer }}</p>
+          </div>
+        }
+      </section>
+    }
+  }
+</mt-shell>

@@ -1,0 +1,301 @@
+﻿Prova;Questão C1;Questão C2;Área principal;Tema;Letra;Situação;Imagem;Página PDF C1;Página PDF C2
+ENAMED 2025;1;51;Clínica Médica;Terapia da insuficiência cardíaca com fração de ejeção reduzida;A;Sem ressalva;Não;3;14
+ENAMED 2025;2;52;Pediatria;Distúrbios ácido-básicos no lactente;;Fora do cálculo;Não;3;14
+ENAMED 2025;3;53;Cirurgia Geral;Avaliação do traumatismo cranioencefálico;A;Sem ressalva;Não;3;15
+ENAMED 2025;4;54;Ginecologia e Obstetrícia;Dor pélvica e endometriose;D;Sem ressalva;Não;3;15
+ENAMED 2025;5;100;Medicina de Família e Comunidade;Zoonoses cutâneas e esporotricose;C;Sem ressalva;Sim;3;26
+ENAMED 2025;6;56;Saúde Coletiva;Níveis de atenção e prevenção em saúde;B;Sem ressalva;Não;4;15
+ENAMED 2025;7;57;Saúde Mental;Efeitos extrapiramidais dos antipsicóticos;;Anulada;Não;4;16
+ENAMED 2025;8;58;Clínica Médica;Poliartrite inflamatória e artrite reumatoide;B;Sem ressalva;Não;4;16
+ENAMED 2025;9;59;Pediatria;Sepse na criança imunossuprimida;;Anulada;Não;4;16
+ENAMED 2025;10;60;Cirurgia Geral;Abdome agudo e hérnias inguinais;;Anulada administrativamente;Não;4;16
+ENAMED 2025;11;61;Ginecologia e Obstetrícia;Seguimento da sífilis na gestação;;Anulada;Não;5;17
+ENAMED 2025;12;62;Medicina de Família e Comunidade;Rastreamento e prevenção na saúde do adulto;D;Sem ressalva;Não;5;17
+ENAMED 2025;13;63;Saúde Coletiva;Intoxicação ocupacional por agrotóxicos;C;Sem ressalva;Não;5;17
+ENAMED 2025;14;64;Saúde Mental;Transtornos disruptivos do comportamento;B;Sem ressalva;Não;5;17
+ENAMED 2025;15;65;Clínica Médica;Diagnóstico das síndromes glomerulares;A;Sem ressalva;Não;6;18
+ENAMED 2025;16;66;Pediatria;Curvas de crescimento na síndrome de Down;B;Sem ressalva;Não;6;18
+ENAMED 2025;17;67;Cirurgia Geral;Emergências torácicas no politrauma;D;Sem ressalva;Não;6;18
+ENAMED 2025;18;68;Ginecologia e Obstetrícia;Investigação da amenorreia primária;D;Sem ressalva;Não;6;18
+ENAMED 2025;19;69;Medicina de Família e Comunidade;Avaliação da pressão arterial no idoso;D;Sem ressalva;Não;6;18
+ENAMED 2025;20;70;Medicina de Família e Comunidade;Prevenção combinada do HIV;C;Sem ressalva;Não;7;19
+ENAMED 2025;21;71;Saúde Mental;Transtorno alimentar e critérios de internação;A;Sem ressalva;Não;7;19
+ENAMED 2025;22;72;Clínica Médica;Tratamento do parkinsonismo;A;Sem ressalva;Não;7;19
+ENAMED 2025;23;73;Pediatria;Proteção do adolescente e notificação de violência;B;Sem ressalva;Não;7;19
+ENAMED 2025;24;74;Cirurgia Geral;Investigação de apendicite aguda;D;Sem ressalva;Não;8;20
+ENAMED 2025;25;75;Ginecologia e Obstetrícia;Diabetes gestacional no puerpério;A;Sem ressalva;Não;8;20
+ENAMED 2025;26;76;Medicina de Família e Comunidade;Classificação de risco e manejo da dengue;C;Sem ressalva;Não;8;20
+ENAMED 2025;27;77;Medicina de Família e Comunidade;Lombalgia sem sinais de alarme;D;Sem ressalva;Não;8;20
+ENAMED 2025;28;78;Saúde Mental;Legislação sobre internação involuntária;B;Sem ressalva;Não;9;21
+ENAMED 2025;29;79;Clínica Médica;Trombólise no acidente vascular cerebral;A;Sem ressalva;Não;9;21
+ENAMED 2025;30;80;Pediatria;Avaliação e manejo da fimose;C;Sem ressalva;Não;9;21
+ENAMED 2025;31;81;Cirurgia Geral;Investigação de icterícia obstrutiva;B;Sem ressalva;Não;9;21
+ENAMED 2025;32;82;Ginecologia e Obstetrícia;Hipertensão arterial na gestação;D;Sem ressalva;Não;9;21
+ENAMED 2025;33;55;Medicina de Família e Comunidade;Teste rápido molecular para tuberculose;C;Sem ressalva;Não;10;15
+ENAMED 2025;34;84;Saúde Coletiva;Prevalência e desempenho de testes diagnósticos;B;Sem ressalva;Não;10;22
+ENAMED 2025;35;85;Saúde Mental;Acolhimento no luto agudo;D;Sem ressalva;Não;10;22
+ENAMED 2025;36;86;Clínica Médica;Polifarmácia e risco de quedas no idoso;C;Sem ressalva;Não;10;22
+ENAMED 2025;37;87;Pediatria;Artrite e febre reumática na infância;D;Sem ressalva;Não;11;23
+ENAMED 2025;38;88;Cirurgia Geral;Diagnóstico diferencial de abdome agudo;D;Sem ressalva;Não;11;23
+ENAMED 2025;39;89;Ginecologia e Obstetrícia;Conduta na gestação de 41 semanas;D;Sem ressalva;Não;11;23
+ENAMED 2025;40;90;Saúde Coletiva;Quimioprofilaxia da malária;;Fora do cálculo;Não;11;23
+ENAMED 2025;41;91;Clínica Médica;Cetoacidose diabética;C;Sem ressalva;Não;12;24
+ENAMED 2025;42;92;Pediatria;Choque neonatal e infecção umbilical;D;Sem ressalva;Não;12;24
+ENAMED 2025;43;93;Cirurgia Geral;Complicações da diverticulite aguda;;Anulada;Não;12;24
+ENAMED 2025;44;94;Ginecologia e Obstetrícia;Assistência ao terceiro período do parto;B;Sem ressalva;Não;12;24
+ENAMED 2025;45;95;Medicina de Família e Comunidade;Investigação de tuberculose na população prisional;B;Sem ressalva;Não;12;24
+ENAMED 2025;46;96;Clínica Médica;Lombalgia inflamatória e espondiloartrites;C;Sem ressalva;Não;13;25
+ENAMED 2025;47;97;Pediatria;Atualização vacinal do adolescente;C;Sem ressalva;Não;13;25
+ENAMED 2025;48;98;Cirurgia Geral;Investigação e manejo de derrame pleural;D;Sem ressalva;Não;13;25
+ENAMED 2025;49;99;Ginecologia e Obstetrícia;Contracepção e lúpus eritematoso sistêmico;B;Sem ressalva;Não;13;25
+ENAMED 2025;50;83;Medicina de Família e Comunidade;Ajuste terapêutico no diabetes tipo 2;C;Sem ressalva;Não;13;22
+ENAMED 2025;51;50;Clínica Médica;Doença inflamatória intestinal e colestase;C;Sem ressalva;Não;14;14
+ENAMED 2025;52;49;Pediatria;Reflexos primitivos e desenvolvimento infantil;A;Sem ressalva;Não;14;14
+ENAMED 2025;53;48;Cirurgia Geral;Hematomas intracranianos traumáticos;C;Sem ressalva;Sim;14;13
+ENAMED 2025;54;47;Ginecologia e Obstetrícia;Contraindicações à contracepção hormonal combinada;C;Sem ressalva;Não;15;13
+ENAMED 2025;55;46;Medicina de Família e Comunidade;Imunização do idoso acamado e cuidado domiciliar;A;Sem ressalva;Não;15;13
+ENAMED 2025;56;45;Saúde Coletiva;Vigilância e controle vetorial da chikungunya;D;Sem ressalva;Não;15;13
+ENAMED 2025;57;44;Saúde Mental;Monitorização do tratamento do TDAH;D;Sem ressalva;Não;15;12
+ENAMED 2025;58;43;Clínica Médica;Tireoidite subaguda;A;Sem ressalva;Não;16;12
+ENAMED 2025;59;42;Pediatria;Síndromes neurocutâneas;B;Sem ressalva;Não;16;12
+ENAMED 2025;60;41;Cirurgia Geral;Diagnóstico por imagem da diverticulite;C;Sem ressalva;Não;16;12
+ENAMED 2025;61;40;Ginecologia e Obstetrícia;Diagnóstico e tratamento de vulvovaginites;A;Sem ressalva;Não;16;12
+ENAMED 2025;62;39;Saúde Coletiva;Responsabilidade pela declaração de óbito domiciliar;B;Sem ressalva;Não;17;11
+ENAMED 2025;63;38;Saúde Coletiva;Avaliação de intervenções comunitárias;B;Sem ressalva;Não;17;11
+ENAMED 2025;64;37;Saúde Mental;Avaliação do risco de suicídio na urgência;D;Sem ressalva;Não;17;11
+ENAMED 2025;65;36;Clínica Médica;Investigação de trombofilia hereditária;A;Sem ressalva;Não;17;11
+ENAMED 2025;66;35;Pediatria;Cetoacidose diabética na criança;A;Sem ressalva;Não;18;10
+ENAMED 2025;67;34;Cirurgia Geral;Controle pré-hospitalar de hemorragias;C;Sem ressalva;Não;18;10
+ENAMED 2025;68;33;Ginecologia e Obstetrícia;Conduta diante de citologia cervical alterada;B;Sem ressalva;Não;18;10
+ENAMED 2025;69;32;Saúde Mental;Critérios de transtorno por uso de álcool;C;Sem ressalva;Não;18;10
+ENAMED 2025;70;31;Saúde Coletiva;Surto de escabiose no sistema prisional;B;Sem ressalva;Não;19;10
+ENAMED 2025;71;30;Saúde Mental;Semiologia do pensamento e do comportamento;B;Sem ressalva;Não;19;9
+ENAMED 2025;72;29;Clínica Médica;Doença celíaca e má absorção;A;Sem ressalva;Não;19;9
+ENAMED 2025;73;28;Pediatria;Seguimento da convulsão febril;C;Sem ressalva;Não;19;9
+ENAMED 2025;74;27;Cirurgia Geral;Lesão nervosa após cirurgia cervical;A;Sem ressalva;Não;19;9
+ENAMED 2025;75;26;Ginecologia e Obstetrícia;Contracepção e cirurgia bariátrica;A;Sem ressalva;Não;20;9
+ENAMED 2025;76;25;Medicina de Família e Comunidade;Prevenção e exames de rotina na mulher adulta;;Anulada;Não;20;8
+ENAMED 2025;77;24;Saúde Coletiva;Competência cultural em saúde indígena e ribeirinha;B;Sem ressalva;Não;20;8
+ENAMED 2025;78;23;Saúde Mental;Acolhimento e despatologização da identidade de gênero;D;Sem ressalva;Não;20;8
+ENAMED 2025;79;22;Clínica Médica;Infecção urinária complicada e sepse;B;Sem ressalva;Não;21;8
+ENAMED 2025;80;21;Pediatria;Reanimação neonatal na sala de parto;A;Sem ressalva;Não;21;7
+ENAMED 2025;81;20;Cirurgia Geral;Diagnóstico diferencial em proctologia;D;Sem ressalva;Não;21;7
+ENAMED 2025;82;19;Ginecologia e Obstetrícia;Colo curto e prevenção da prematuridade;D;Sem ressalva;Não;21;7
+ENAMED 2025;83;18;Medicina de Família e Comunidade;Seguimento da citologia do colo uterino na atenção primária;B;Sem ressalva;Não;21;7
+ENAMED 2025;84;17;Saúde Coletiva;Rede de proteção ao idoso institucionalizado;C;Sem ressalva;Não;22;7
+ENAMED 2025;85;16;Saúde Mental;Intoxicação aguda por benzodiazepínicos;B;Sem ressalva;Não;22;6
+ENAMED 2025;86;15;Clínica Médica;Sinais de alarme e investigação de cefaleias;D;Sem ressalva;Não;22;6
+ENAMED 2025;87;14;Pediatria;Obesidade e resistência insulínica na adolescência;B;Sem ressalva;Não;22;6
+ENAMED 2025;88;13;Cirurgia Geral;Investigação de neoplasia pancreatobiliar;;Fora do cálculo;Não;23;6
+ENAMED 2025;89;12;Ginecologia e Obstetrícia;Hemorragia obstétrica e descolamento prematuro de placenta;A;Sem ressalva;Não;23;6
+ENAMED 2025;90;11;Medicina de Família e Comunidade;Profilaxia da raiva após agressão por gato;C;Sem ressalva;Não;23;5
+ENAMED 2025;91;10;Clínica Médica;Estratificação de risco na síndrome coronariana;B;Sem ressalva;Não;23;5
+ENAMED 2025;92;9;Pediatria;Manejo de sibilância aguda na infância;A;Sem ressalva;Não;24;5
+ENAMED 2025;93;8;Cirurgia Geral;Trauma ocular e corpo estranho;C;Sem ressalva;Não;24;5
+ENAMED 2025;94;7;Ginecologia e Obstetrícia;Sangramento após a menopausa;A;Sem ressalva;Não;24;5
+ENAMED 2025;95;6;Pediatria;Anemia e parasitoses na infância;B;Sem ressalva;Não;24;4
+ENAMED 2025;96;5;Medicina de Família e Comunidade;Investigação de úlcera genital e infecções sexualmente transmissíveis;D;Sem ressalva;Sim;25;4
+ENAMED 2025;97;4;Pediatria;Avaliação de baixa estatura e idade óssea;C;Sem ressalva;Não;25;4
+ENAMED 2025;98;3;Cirurgia Geral;Síndrome colestática e investigação das vias biliares;C;Sem ressalva;Não;26;3
+ENAMED 2025;99;2;Ginecologia e Obstetrícia;Rotura prematura de membranas pré-termo;A;Sem ressalva;Não;26;3
+ENAMED 2025;100;1;Medicina de Família e Comunidade;Critérios de encaminhamento ao pré-natal de alto risco;;Anulada;Não;26;3
+ENAMED 2026;1;30;Clínica Médica;Pneumonia no idoso institucionalizado;B;Sem ressalva;Não;3;9
+ENAMED 2026;2;31;Pediatria;Obstrução aguda da via aérea superior;C;Sem ressalva;Não;3;9
+ENAMED 2026;3;32;Cirurgia Geral;Atendimento pré-hospitalar à gestante politraumatizada;C;Sem ressalva;Não;3;9
+ENAMED 2026;4;33;Ginecologia e Obstetrícia;Investigação de endometriose;D;Sem ressalva;Não;3;9
+ENAMED 2026;5;34;Medicina de Família e Comunidade;Diagnóstico laboratorial de dengue;D;Sem ressalva;Não;3;9
+ENAMED 2026;6;35;Saúde Coletiva;Prevenção de agravos relacionados ao calor;D;Sem ressalva;Não;4;10
+ENAMED 2026;7;36;Saúde Mental;Sofrimento psíquico e sigilo na adolescência;C;Sem ressalva;Não;4;10
+ENAMED 2026;8;23;Clínica Médica;Síndrome coronariana aguda;C;Sem ressalva;Não;4;8
+ENAMED 2026;9;24;Pediatria;Exacerbação de asma na infância;A;Sem ressalva;Não;4;8
+ENAMED 2026;10;25;Cirurgia Geral;Complicações da hernioplastia inguinal;C;Sem ressalva;Não;4;8
+ENAMED 2026;11;26;Ginecologia e Obstetrícia;Sangramento no terceiro trimestre;A;Sem ressalva;Não;5;8
+ENAMED 2026;12;27;Medicina de Família e Comunidade;Continuidade do cuidado na tuberculose e situação de rua;A*;Fora do cálculo;Não;5;8
+ENAMED 2026;13;28;Saúde Coletiva;Planejamento territorial e controle da hipertensão;B;Sem ressalva;Não;5;8
+ENAMED 2026;14;29;Saúde Mental;Transtornos alimentares na adolescência;C;Sem ressalva;Não;5;9
+ENAMED 2026;15;16;Clínica Médica;Investigação de cardiomiopatia chagásica;C;Sem ressalva;Não;5;6
+ENAMED 2026;16;17;Pediatria;Doenças exantemáticas da infância;D;Sem ressalva;Não;6;6
+ENAMED 2026;17;18;Cirurgia Geral;Abdome agudo biliar;A;Sem ressalva;Não;6;6
+ENAMED 2026;18;19;Ginecologia e Obstetrícia;Emergências do primeiro trimestre e gestação ectópica;A;Sem ressalva;Não;6;7
+ENAMED 2026;19;20;Medicina de Família e Comunidade;Educação alimentar na atenção primária;C;Sem ressalva;Não;6;7
+ENAMED 2026;20;21;Saúde Coletiva;Vigilância ocupacional da intoxicação por chumbo;A;Sem ressalva;Não;6;7
+ENAMED 2026;21;22;Saúde Mental;Psicopatologia do humor e do pensamento;D;Sem ressalva;Não;7;7
+ENAMED 2026;22;44;Clínica Médica;Emergências hiperglicêmicas;C;Sem ressalva;Não;7;12
+ENAMED 2026;23;45;Pediatria;Anemia ferropriva na infância;A;Sem ressalva;Não;7;13
+ENAMED 2026;24;46;Cirurgia Geral;Recuperação pós-operatória após colectomia;B;Sem ressalva;Não;7;13
+ENAMED 2026;25;47;Ginecologia e Obstetrícia;Tratamento de corrimento vaginal;A;Sem ressalva;Não;8;13
+ENAMED 2026;26;48;Medicina de Família e Comunidade;Profilaxia pré-exposição ao HIV;;Anulada;Não;8;13
+ENAMED 2026;27;49;Saúde Coletiva;Razão de verossimilhança em testes diagnósticos;C;Sem ressalva;Não;8;14
+ENAMED 2026;28;50;Saúde Mental;Transtornos de personalidade;B;Sem ressalva;Não;9;14
+ENAMED 2026;29;37;Clínica Médica;Eletrocardiograma, arritmias e atendimento de emergência;C;Sem ressalva;Sim;9;10
+ENAMED 2026;30;38;Pediatria;Avaliação de sopro cardíaco na adolescência;A;Sem ressalva;Não;10;11
+ENAMED 2026;31;39;Cirurgia Geral;Complicações da anestesia local;B;Sem ressalva;Não;10;11
+ENAMED 2026;32;40;Ginecologia e Obstetrícia;Monitorização do diabetes gestacional;D;Sem ressalva;Não;10;11
+ENAMED 2026;33;41;Pediatria;Rastreio de dislipidemia na infância;B*;Fora do cálculo;Não;10;11
+ENAMED 2026;34;42;Saúde Coletiva;Incidência e prevalência do HIV;B;Sem ressalva;Não;11;12
+ENAMED 2026;35;43;Saúde Mental;Primeiros cuidados psicológicos após desastre;A;Sem ressalva;Não;11;12
+ENAMED 2026;36;11;Clínica Médica;Crise dolorosa na doença falciforme;D;Sem ressalva;Não;11;4
+ENAMED 2026;37;12;Pediatria;Reposição volêmica na criança queimada;A;Sem ressalva;Sim;12;5
+ENAMED 2026;38;13;Cirurgia Geral;Trauma torácico penetrante;A;Sem ressalva;Não;13;6
+ENAMED 2026;39;14;Ginecologia e Obstetrícia;Comunicação de diagnóstico de HIV no pré-natal;B;Sem ressalva;Não;13;6
+ENAMED 2026;40;15;Medicina de Família e Comunidade;Atendimento inicial à dor torácica na UBS;A;Sem ressalva;Não;13;6
+ENAMED 2026;41;6;Clínica Médica;Anafilaxia refratária;A;Sem ressalva;Não;13;3
+ENAMED 2026;42;7;Pediatria;Bronquiolite em lactente prematuro;B;Sem ressalva;Não;13;4
+ENAMED 2026;43;8;Cirurgia Geral;Hérnia discal e sinais de alarme;D;Sem ressalva;Não;13;4
+ENAMED 2026;44;9;Ginecologia e Obstetrícia;Sorologia para toxoplasmose no pré-natal;C;Sem ressalva;Não;14;4
+ENAMED 2026;45;10;Medicina de Família e Comunidade;Aconselhamento diante da hesitação vacinal;D;Sem ressalva;Não;14;4
+ENAMED 2026;46;1;Clínica Médica;Avaliação de dor torácica aguda;B;Sem ressalva;Não;14;3
+ENAMED 2026;47;2;Pediatria;Restrição alimentar e perda ponderal na infância;C;Sem ressalva;Não;14;3
+ENAMED 2026;48;3;Cirurgia Geral;Atendimento pré-hospitalar de fraturas;A;Sem ressalva;Não;14;3
+ENAMED 2026;49;4;Ginecologia e Obstetrícia;Planejamento reprodutivo e esterilização;C;Sem ressalva;Não;14;3
+ENAMED 2026;50;5;Medicina de Família e Comunidade;Rastreamento de câncer colorretal;B;Sem ressalva;Não;15;3
+ENAMED 2026;51;80;Clínica Médica;Identificação de síndromes tóxicas;A;Sem ressalva;Não;15;21
+ENAMED 2026;52;81;Pediatria;Infecções cutâneas na infância;B;Sem ressalva;Sim;15;21
+ENAMED 2026;53;82;Cirurgia Geral;Atresias digestivas neonatais;A;Sem ressalva;Sim;16;22
+ENAMED 2026;54;83;Ginecologia e Obstetrícia;Prevenção do parto prematuro e colo curto;D;Sem ressalva;Não;16;22
+ENAMED 2026;55;84;Medicina de Família e Comunidade;Manejo da dor neuropática no idoso;C;Sem ressalva;Não;16;22
+ENAMED 2026;56;85;Saúde Coletiva;Delineamentos de estudos epidemiológicos;A;Sem ressalva;Não;16;23
+ENAMED 2026;57;86;Saúde Mental;Posvenção do suicídio e saúde indígena;B;Sem ressalva;Não;17;23
+ENAMED 2026;58;73;Clínica Médica;Ascite e complicações da cirrose;B;Sem ressalva;Não;17;19
+ENAMED 2026;59;74;Pediatria;Investigação de leucemia na infância;B;Sem ressalva;Não;17;20
+ENAMED 2026;60;75;Cirurgia Geral;Via aérea pediátrica no trauma;;Anulada;Não;17;20
+ENAMED 2026;61;76;Ginecologia e Obstetrícia;Rastreio do câncer cervical com teste de HPV;B;Sem ressalva;Não;17;20
+ENAMED 2026;62;77;Saúde Coletiva;Indicadores de qualidade do pré-natal e puerpério;B;Sem ressalva;Não;18;20
+ENAMED 2026;63;78;Saúde Coletiva;Efeitos da mudança do limiar diagnóstico;B;Sem ressalva;Não;18;20
+ENAMED 2026;64;79;Saúde Mental;Rede de Atenção Psicossocial e cuidado territorial;A;Sem ressalva;Não;18;21
+ENAMED 2026;65;66;Clínica Médica;Diagnóstico e tratamento das micoses cutâneas;B;Sem ressalva;Não;18;18
+ENAMED 2026;66;67;Pediatria;Convulsão febril;C;Sem ressalva;Não;18;18
+ENAMED 2026;67;68;Cirurgia Geral;Trauma pélvico e choque hemorrágico;C*;Fora do cálculo;Sim;19;18
+ENAMED 2026;68;69;Ginecologia e Obstetrícia;Osteoporose após a menopausa;A;Sem ressalva;Não;19;19
+ENAMED 2026;69;70;Medicina de Família e Comunidade;Plano de cuidado na violência doméstica;B;Sem ressalva;Não;19;19
+ENAMED 2026;70;71;Medicina de Família e Comunidade;Avaliação familiar e cuidado domiciliar da pessoa idosa;C;Sem ressalva;Não;20;19
+ENAMED 2026;71;72;Saúde Mental;Uso de crack e redução de danos;C;Sem ressalva;Não;20;19
+ENAMED 2026;72;94;Clínica Médica;Síndromes mononucleose-símile;B;Sem ressalva;Não;20;25
+ENAMED 2026;73;95;Pediatria;Vacinação infantil e contraindicações;B;Sem ressalva;Não;20;25
+ENAMED 2026;74;96;Cirurgia Geral;Investigação de câncer de próstata;A;Sem ressalva;Não;20;25
+ENAMED 2026;75;97;Ginecologia e Obstetrícia;Ultrassonografia de cistos ovarianos;D;Sem ressalva;Sim;21;25
+ENAMED 2026;76;98;Pediatria;Avaliação de dificuldades de atenção e aprendizagem;B;Sem ressalva;Não;21;26
+ENAMED 2026;77;99;Saúde Coletiva;Vigilância epidemiológica em desastres;D;Sem ressalva;Não;21;26
+ENAMED 2026;78;100;Saúde Mental;Efeitos adversos de antidepressivos no idoso;A;Sem ressalva;Não;21;26
+ENAMED 2026;79;87;Clínica Médica;Seguimento do tratamento da tuberculose;A;Sem ressalva;Não;21;23
+ENAMED 2026;80;88;Saúde Coletiva;Surto de hepatite A e saneamento;C*;Fora do cálculo;Não;22;23
+ENAMED 2026;81;89;Cirurgia Geral;Complicações biliares após colecistectomia;D;Sem ressalva;Sim;22;24
+ENAMED 2026;82;90;Ginecologia e Obstetrícia;Tratamento da anemia na gestação;C;Sem ressalva;Não;23;24
+ENAMED 2026;83;91;Medicina de Família e Comunidade;Dor crônica e regulação da cannabis medicinal;C;Sem ressalva;Não;23;24
+ENAMED 2026;84;92;Medicina de Família e Comunidade;Autonomia e saúde sexual do adolescente;D;Sem ressalva;Não;23;24
+ENAMED 2026;85;93;Saúde Mental;Esquizofrenia e cuidado psicossocial;C;Sem ressalva;Não;23;25
+ENAMED 2026;86;61;Clínica Médica;Hipertensão portal e esquistossomose;D;Sem ressalva;Não;23;16
+ENAMED 2026;87;62;Pediatria;Sigilo e autolesão na adolescência;A;Sem ressalva;Não;24;16
+ENAMED 2026;88;63;Saúde Coletiva;Preenchimento da declaração de óbito;B;Sem ressalva;Não;24;17
+ENAMED 2026;89;64;Ginecologia e Obstetrícia;Investigação de lesões vulvares;C;Sem ressalva;Sim;24;17
+ENAMED 2026;90;65;Medicina de Família e Comunidade;Pneumonia adquirida na comunidade na atenção primária;C;Sem ressalva;Não;25;18
+ENAMED 2026;91;56;Saúde Mental;Desregulação emocional no autismo;D;Sem ressalva;Não;25;15
+ENAMED 2026;92;57;Pediatria;Diagnóstico de coqueluche no lactente;C;Sem ressalva;Não;25;15
+ENAMED 2026;93;58;Cirurgia Geral;Responsabilidade médica em procedimentos cirúrgicos;A;Sem ressalva;Não;25;15
+ENAMED 2026;94;59;Ginecologia e Obstetrícia;Investigação de amenorreia primária;D;Sem ressalva;Não;25;16
+ENAMED 2026;95;60;Medicina de Família e Comunidade;Abordagem do luto e consumo de álcool na atenção primária;C;Sem ressalva;Não;26;16
+ENAMED 2026;96;51;Clínica Médica;Tratamento do hipertireoidismo;A;Sem ressalva;Não;26;14
+ENAMED 2026;97;52;Pediatria;Tumores abdominais na infância;B;Sem ressalva;Não;26;14
+ENAMED 2026;98;53;Cirurgia Geral;Hérnias da parede abdominal na infância;A;Sem ressalva;Não;26;14
+ENAMED 2026;99;54;Ginecologia e Obstetrícia;Aloimunização materna e Coombs indireto;D;Sem ressalva;Não;26;15
+ENAMED 2026;100;55;Medicina de Família e Comunidade;Abordagem individual e comunitária das ondas de calor;D;Sem ressalva;Não;26;15
+ENAMED 2026 · Reaplicação;1;;Clínica Médica;Avaliação eletrocardiográfica de palpitações;;Sem gabarito;Sim;3;
+ENAMED 2026 · Reaplicação;2;;Pediatria;Surfactante na prematuridade;;Sem gabarito;Não;3;
+ENAMED 2026 · Reaplicação;3;;Cirurgia Geral;Equilíbrio hidroeletrolítico no pós-operatório;;Sem gabarito;Não;3;
+ENAMED 2026 · Reaplicação;4;;Ginecologia e Obstetrícia;Tratamento dos sintomas do climatério;;Sem gabarito;Não;4;
+ENAMED 2026 · Reaplicação;5;;Pediatria;Classificação e hidratação na dengue pediátrica;;Sem gabarito;Não;4;
+ENAMED 2026 · Reaplicação;6;;Saúde Coletiva;Planejamento da atenção à saúde da mulher;;Sem gabarito;Não;4;
+ENAMED 2026 · Reaplicação;7;;Saúde Mental;Tratamento farmacológico de transtornos alimentares;;Sem gabarito;Não;4;
+ENAMED 2026 · Reaplicação;8;;Clínica Médica;Inibidores de SGLT2 na doença renal crônica;;Sem gabarito;Não;5;
+ENAMED 2026 · Reaplicação;9;;Pediatria;Febre e exantema no lactente;;Sem gabarito;Não;5;
+ENAMED 2026 · Reaplicação;10;;Cirurgia Geral;Trauma geniturinário e lesão uretral;;Sem gabarito;Não;5;
+ENAMED 2026 · Reaplicação;11;;Ginecologia e Obstetrícia;Sangramento e ultrassonografia na gestação inicial;;Sem gabarito;Não;5;
+ENAMED 2026 · Reaplicação;12;;Medicina de Família e Comunidade;Intensificação do tratamento do diabetes tipo 2;;Sem gabarito;Não;5;
+ENAMED 2026 · Reaplicação;13;;Medicina de Família e Comunidade;Busca ativa e cuidado da gestante adolescente;;Sem gabarito;Não;6;
+ENAMED 2026 · Reaplicação;14;;Saúde Mental;Rede de Atenção Psicossocial na esquizofrenia;;Sem gabarito;Não;6;
+ENAMED 2026 · Reaplicação;15;;Clínica Médica;Cuidados paliativos e efeitos adversos dos opioides;;Sem gabarito;Não;6;
+ENAMED 2026 · Reaplicação;16;;Pediatria;Cardiopatias congênitas cianóticas;;Sem gabarito;Não;6;
+ENAMED 2026 · Reaplicação;17;;Cirurgia Geral;Ferimento penetrante do tórax;;Sem gabarito;Não;6;
+ENAMED 2026 · Reaplicação;18;;Ginecologia e Obstetrícia;Investigação de alterações mamárias na menopausa;;Sem gabarito;Não;7;
+ENAMED 2026 · Reaplicação;19;;Clínica Médica;Síndrome febril e endemias rurais;;Sem gabarito;Não;7;
+ENAMED 2026 · Reaplicação;20;;Saúde Coletiva;Pontos de corte e acurácia diagnóstica;;Sem gabarito;Não;7;
+ENAMED 2026 · Reaplicação;21;;Medicina de Família e Comunidade;Acolhimento e contracepção de emergência;;Sem gabarito;Não;7;
+ENAMED 2026 · Reaplicação;22;;Clínica Médica;Investigação de angina aos esforços;;Sem gabarito;Não;7;
+ENAMED 2026 · Reaplicação;23;;Saúde Coletiva;Prevenção comunitária de doenças diarreicas;;Sem gabarito;Não;8;
+ENAMED 2026 · Reaplicação;24;;Cirurgia Geral;Fratura do cotovelo na infância;;Sem gabarito;Sim;8;
+ENAMED 2026 · Reaplicação;25;;Ginecologia e Obstetrícia;Úlcera genital e sífilis;;Sem gabarito;Não;8;
+ENAMED 2026 · Reaplicação;26;;Medicina de Família e Comunidade;Diagnóstico diferencial das arboviroses;;Sem gabarito;Não;9;
+ENAMED 2026 · Reaplicação;27;;Saúde Coletiva;Prevalência e valor preditivo negativo;;Sem gabarito;Não;9;
+ENAMED 2026 · Reaplicação;28;;Saúde Mental;Diagnóstico diferencial dos transtornos de humor;;Sem gabarito;Não;9;
+ENAMED 2026 · Reaplicação;29;;Clínica Médica;Doenças inflamatórias intestinais;;Sem gabarito;Não;9;
+ENAMED 2026 · Reaplicação;30;;Pediatria;Hidratação na diarreia aguda do lactente;;Sem gabarito;Não;10;
+ENAMED 2026 · Reaplicação;31;;Cirurgia Geral;Tomografia e conduta no traumatismo cranioencefálico;;Sem gabarito;Sim;10;
+ENAMED 2026 · Reaplicação;32;;Ginecologia e Obstetrícia;Classificação clínica do abortamento;;Sem gabarito;Não;10;
+ENAMED 2026 · Reaplicação;33;;Medicina de Família e Comunidade;Profilaxia antirrábica após mordedura;;Sem gabarito;Não;10;
+ENAMED 2026 · Reaplicação;34;;Saúde Coletiva;Vigilância de doenças de transmissão hídrica após enchentes;;Sem gabarito;Não;10;
+ENAMED 2026 · Reaplicação;35;;Saúde Mental;Comunicação do óbito e acolhimento familiar;;Sem gabarito;Não;11;
+ENAMED 2026 · Reaplicação;36;;Clínica Médica;Diagnóstico diferencial das síndromes glomerulares;;Sem gabarito;Não;11;
+ENAMED 2026 · Reaplicação;37;;Pediatria;Morte súbita do lactente;;Sem gabarito;Não;11;
+ENAMED 2026 · Reaplicação;38;;Cirurgia Geral;Reposição volêmica no grande queimado;;Sem gabarito;Não;11;
+ENAMED 2026 · Reaplicação;39;;Ginecologia e Obstetrícia;Indução do parto na gestação prolongada;;Sem gabarito;Não;12;
+ENAMED 2026 · Reaplicação;40;;Medicina de Família e Comunidade;Avaliação da função tireoidiana na atenção primária;;Sem gabarito;Não;12;
+ENAMED 2026 · Reaplicação;41;;Clínica Médica;Autoanticorpos nas doenças do tecido conjuntivo;;Sem gabarito;Não;12;
+ENAMED 2026 · Reaplicação;42;;Pediatria;Diagnóstico diferencial das anemias na infância;;Sem gabarito;Não;13;
+ENAMED 2026 · Reaplicação;43;;Cirurgia Geral;Choque obstrutivo após trauma de tórax;;Sem gabarito;Não;13;
+ENAMED 2026 · Reaplicação;44;;Ginecologia e Obstetrícia;Seguimento de lesões vulvares por HPV;;Sem gabarito;Não;13;
+ENAMED 2026 · Reaplicação;45;;Medicina de Família e Comunidade;Teleatendimento de gestante com síndrome gripal;;Sem gabarito;Não;14;
+ENAMED 2026 · Reaplicação;46;;Clínica Médica;Investigação de dor retroesternal;;Sem gabarito;Não;14;
+ENAMED 2026 · Reaplicação;47;;Pediatria;Constipação intestinal na infância;;Sem gabarito;Não;14;
+ENAMED 2026 · Reaplicação;48;;Cirurgia Geral;Via aérea de emergência no trauma;;Sem gabarito;Não;15;
+ENAMED 2026 · Reaplicação;49;;Ginecologia e Obstetrícia;Urgência ginecológica e torção anexial;;Sem gabarito;Não;15;
+ENAMED 2026 · Reaplicação;50;;Medicina de Família e Comunidade;Investigação de surto de diarreia na creche;;Sem gabarito;Não;15;
+ENAMED 2026 · Reaplicação;51;;Saúde Mental;Transtornos alimentares e alterações eletrolíticas;;Sem gabarito;Não;15;
+ENAMED 2026 · Reaplicação;52;;Pediatria;Avaliação do sopro cardíaco na criança;;Sem gabarito;Não;15;
+ENAMED 2026 · Reaplicação;53;;Cirurgia Geral;Doença pleural e indicação de procedimentos;;Sem gabarito;Sim;16;
+ENAMED 2026 · Reaplicação;54;;Ginecologia e Obstetrícia;Complicações infecciosas da lactação;;Sem gabarito;Não;16;
+ENAMED 2026 · Reaplicação;55;;Medicina de Família e Comunidade;Atualização do esquema vacinal infantil na UBS;;Sem gabarito;Não;16;
+ENAMED 2026 · Reaplicação;56;;Saúde Coletiva;Evidências e estratégias de vacinação contra HPV;;Sem gabarito;Não;17;
+ENAMED 2026 · Reaplicação;57;;Saúde Mental;Transtorno factício imposto a outra pessoa;;Sem gabarito;Não;17;
+ENAMED 2026 · Reaplicação;58;;Clínica Médica;Localização da lesão do neurônio motor;;Sem gabarito;Não;17;
+ENAMED 2026 · Reaplicação;59;;Pediatria;Dermatoses contagiosas na creche;;Sem gabarito;Sim;17;
+ENAMED 2026 · Reaplicação;60;;Cirurgia Geral;Escroto agudo e torção testicular;;Sem gabarito;Não;18;
+ENAMED 2026 · Reaplicação;61;;Ginecologia e Obstetrícia;Diagnóstico de alterações mamárias;;Sem gabarito;Não;18;
+ENAMED 2026 · Reaplicação;62;;Pediatria;Crescimento e desenvolvimento na criança indígena;;Sem gabarito;Não;18;
+ENAMED 2026 · Reaplicação;63;;Saúde Coletiva;Vigilância ambiental e agravos respiratórios;;Sem gabarito;Não;18;
+ENAMED 2026 · Reaplicação;64;;Saúde Mental;Crises de pânico;;Sem gabarito;Não;18;
+ENAMED 2026 · Reaplicação;65;;Saúde Coletiva;Sigilo médico e segurança ocupacional;;Sem gabarito;Não;18;
+ENAMED 2026 · Reaplicação;66;;Pediatria;Regurgitação do lactente e aleitamento;;Sem gabarito;Não;19;
+ENAMED 2026 · Reaplicação;67;;Cirurgia Geral;Hemorragia digestiva na hipertensão portal;;Sem gabarito;Não;19;
+ENAMED 2026 · Reaplicação;68;;Ginecologia e Obstetrícia;Toxoplasmose na gestação;;Sem gabarito;Não;19;
+ENAMED 2026 · Reaplicação;69;;Medicina de Família e Comunidade;Investigação de malária em área endêmica;;Sem gabarito;Não;19;
+ENAMED 2026 · Reaplicação;70;;Saúde Coletiva;Vigilância da perda auditiva ocupacional;;Sem gabarito;Não;19;
+ENAMED 2026 · Reaplicação;71;;Saúde Mental;Diagnóstico diferencial do declínio cognitivo no idoso;;Sem gabarito;Não;19;
+ENAMED 2026 · Reaplicação;72;;Clínica Médica;Investigação de anemias no adulto;;Sem gabarito;Não;20;
+ENAMED 2026 · Reaplicação;73;;Pediatria;Síndromes exantemáticas e vacinação;;Sem gabarito;Não;20;
+ENAMED 2026 · Reaplicação;74;;Cirurgia Geral;Diagnóstico radiológico do abdome agudo;;Sem gabarito;Sim;20;
+ENAMED 2026 · Reaplicação;75;;Ginecologia e Obstetrícia;Hemorragia obstétrica no terceiro trimestre;;Sem gabarito;Não;21;
+ENAMED 2026 · Reaplicação;76;;Medicina de Família e Comunidade;Estimativa das necessidades de saúde no território;;Sem gabarito;Não;21;
+ENAMED 2026 · Reaplicação;77;;Saúde Coletiva;Cálculo da taxa de letalidade;;Sem gabarito;Não;21;
+ENAMED 2026 · Reaplicação;78;;Saúde Mental;Disfunção sexual associada a medicamentos;;Sem gabarito;Não;21;
+ENAMED 2026 · Reaplicação;79;;Clínica Médica;Gasometria nos distúrbios metabólicos do diabetes;;Sem gabarito;Não;21;
+ENAMED 2026 · Reaplicação;80;;Pediatria;Investigação da hipertensão arterial pediátrica;;Sem gabarito;Não;22;
+ENAMED 2026 · Reaplicação;81;;Cirurgia Geral;Acondicionamento de segmento amputado;;Sem gabarito;Não;22;
+ENAMED 2026 · Reaplicação;82;;Ginecologia e Obstetrícia;Avaliação inicial da infertilidade;;Sem gabarito;Não;22;
+ENAMED 2026 · Reaplicação;83;;Ginecologia e Obstetrícia;Diagnóstico e manejo do diabetes gestacional;;Sem gabarito;Não;22;
+ENAMED 2026 · Reaplicação;84;;Saúde Coletiva;Ressarcimento ao SUS pela saúde suplementar;;Sem gabarito;Não;22;
+ENAMED 2026 · Reaplicação;85;;Saúde Mental;Farmacoterapia após trauma psicológico;;Sem gabarito;Não;23;
+ENAMED 2026 · Reaplicação;86;;Clínica Médica;Manejo da exacerbação de doença pulmonar obstrutiva;;Sem gabarito;Não;23;
+ENAMED 2026 · Reaplicação;87;;Pediatria;Fatores metabólicos na litíase urinária pediátrica;;Sem gabarito;Não;23;
+ENAMED 2026 · Reaplicação;88;;Cirurgia Geral;Anatomia vascular no trauma cervical;;Sem gabarito;Não;23;
+ENAMED 2026 · Reaplicação;89;;Ginecologia e Obstetrícia;Assistência ao período expulsivo do parto;;Sem gabarito;Não;23;
+ENAMED 2026 · Reaplicação;90;;Medicina de Família e Comunidade;Atributos da atenção primária e continuidade do cuidado;;Sem gabarito;Não;24;
+ENAMED 2026 · Reaplicação;91;;Clínica Médica;Diagnóstico eletrocardiográfico de taquiarritmias;;Sem gabarito;Sim;24;
+ENAMED 2026 · Reaplicação;92;;Medicina de Família e Comunidade;Abordagem familiar do isolamento social na adolescência;;Sem gabarito;Não;25;
+ENAMED 2026 · Reaplicação;93;;Cirurgia Geral;Transfusão no choque hemorrágico traumático;;Sem gabarito;Não;25;
+ENAMED 2026 · Reaplicação;94;;Ginecologia e Obstetrícia;Diagnóstico diferencial da amenorreia secundária;;Sem gabarito;Não;25;
+ENAMED 2026 · Reaplicação;95;;Medicina de Família e Comunidade;Tratamento de escabiose e controle de contatos;;Sem gabarito;Não;25;
+ENAMED 2026 · Reaplicação;96;;Clínica Médica;Encefalopatia e deficiência de tiamina;;Sem gabarito;Não;26;
+ENAMED 2026 · Reaplicação;97;;Pediatria;Investigação de contatos de tuberculose na infância;;Sem gabarito;Não;26;
+ENAMED 2026 · Reaplicação;98;;Saúde Coletiva;Segurança do paciente e classificação de incidentes;;Sem gabarito;Não;26;
+ENAMED 2026 · Reaplicação;99;;Saúde Coletiva;Notificação compulsória de violência sexual;;Sem gabarito;Não;26;
+ENAMED 2026 · Reaplicação;100;;Medicina de Família e Comunidade;Tratamento farmacológico do tabagismo;;Sem gabarito;Não;26;
