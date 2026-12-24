@@ -84,15 +84,56 @@
           >Tema<input
             name="front"
             [(ngModel)]="form.front"
+            list="exam-themes"
             required
             minlength="2"
             maxlength="800"
             placeholder="Ex. Interpretação do hemograma"
         /></label>
+        <datalist id="exam-themes">
+          @for (name of themeNames(); track name) {
+            <option [value]="name"></option>
+          }
+        </datalist>
+        @if (formPlan; as plan) {
+          <div class="plan-hint" role="status">
+            <strong
+              >Incidência {{ plan.level }} · {{ plan.count }}
+              {{ plan.count === 1 ? "ocorrência" : "ocorrências" }} em
+              2025–26</strong
+            >
+            <span>{{ plan.title }}</span>
+            @if (!editingTopic) {
+              <span
+                >Primeira revisão sugerida em {{ interval(plan.first) }}.</span
+              >
+              @if (!autoDate) {
+                <button
+                  type="button"
+                  class="secondary"
+                  (click)="autoDate = true"
+                >
+                  Usar data sugerida
+                </button>
+              }
+            }
+          </div>
+        } @else if (!editingTopic) {
+          <small
+            >Escolha um tema da lista para calcular a primeira data pela
+            incidência nas provas. Para outros temas, escolha a data
+            abaixo.</small
+          >
+        }
         <div class="grid">
           <label
             >{{ editingTopic ? "Próxima revisão" : "Primeira revisão"
-            }}<input name="dueOn" type="date" [(ngModel)]="form.dueOn" required
+            }}<input
+              name="dueOn"
+              type="date"
+              [ngModel]="scheduledDay"
+              (ngModelChange)="setManualDate($event)"
+              required
           /></label>
           <label
             >Área (opcional)<input
@@ -129,12 +170,13 @@
         }
         <h2>{{ topic.front }}</h2>
         @if (courseIndex().get(topic.id); as source) {
+          <p>Bloco {{ source.block }}</p>
+        }
+        @if (topic.plan; as plan) {
           <p>
-            Bloco {{ source.block }}
-            @if (source.theme; as theme) {
-              · {{ theme[0] }} apareceu {{ theme[1] + theme[2] }} vezes nas duas
-              edições analisadas.
-            }
+            Incidência {{ plan.level }} · {{ plan.title }} apareceu
+            {{ plan.count }} {{ plan.count === 1 ? "vez" : "vezes" }} nas duas
+            edições analisadas.
           </p>
         }
         @if (!recalled()) {
@@ -189,9 +231,7 @@
                   due().length === 1
                     ? "1 tema pronto"
                     : due().length
-                      ? due().length +
-                        " temas
-            prontos"
+                      ? due().length + " temas prontos"
                       : "Revisões em dia"
                 }}
               </h2>
@@ -308,8 +348,7 @@
               <i-lucide name="activity" />
               {{
                 due().length === 1
-                  ? "1 tema pronto
-          para revisar"
+                  ? "1 tema pronto para revisar"
                   : due().length + " temas prontos para revisar"
               }}
             </div>
@@ -333,7 +372,8 @@
               @if (dayOf(topic) === today()) {
                 às {{ timeOf(topic) }}
               }
-              . <strong>{{ topic.front }}</strong>
+              .
+              <strong>{{ topic.front }}</strong>
             </p>
             <a
               class="primary"
@@ -380,7 +420,7 @@
               <i-lucide name="rotate-ccw" />Ciclo de revisão
             </h2>
             <div class="steps">
-              @for (n of [1, 3, 7, 14]; track n) {
+              @for (n of next()?.plan?.returns ?? [1, 3, 7, 14]; track n) {
                 <div>
                   <strong>{{ n }}</strong
                   >{{ n === 1 ? "dia" : "dias" }}
@@ -388,8 +428,14 @@
               }
             </div>
             <p>
-              Esses são os intervalos iniciais. Cada avaliação ajusta a próxima
-              revisão.
+              @if (next()?.plan; as plan) {
+                Intervalos para “Lembrei” em {{ plan.title }} (incidência
+                {{ plan.level }}).
+              } @else {
+                Intervalos padrão para “Lembrei” em temas sem incidência
+                identificada.
+              }
+              Cada avaliação ajusta a próxima revisão.
             </p>
           </section>
         }
@@ -456,12 +502,13 @@
         }
         @if (courseIndex().get(topic.id); as source) {
           <span>Bloco {{ source.block }}</span>
-          @if (source.theme; as theme) {
-            <span class="incidence"
-              >{{ theme[0] }} · {{ theme[1] + theme[2] }} ocorrências em
-              2025–26</span
-            >
-          }
+        }
+        @if (topic.plan; as plan) {
+          <span class="incidence"
+            >{{ plan.title }} · Incidência {{ plan.level }} · {{ plan.count }}
+            {{ plan.count === 1 ? "ocorrência" : "ocorrências" }} em
+            2025–26</span
+          >
         }
         @if (dayOf(topic) < today()) {
           <span class="late">Atrasado</span>

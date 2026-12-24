@@ -1,8 +1,11 @@
 <main class="gateway">
   <section class="scene">
-    <a class="brand" routerLink="/entrar"
-      ><img src="mark.svg" alt="" />MedTrilha</a
-    >
+    <header class="signature">
+      <a class="brand" routerLink="/entrar"
+        ><img src="mark.svg" alt="" />MedTrilha</a
+      >
+      <mt-credit />
+    </header>
     <div class="intro">
       <div class="kicker"><span></span> REVISÃO ESPAÇADA · ENAMED</div>
       <h1>Revise hoje.<br /><em>Lembre na prova.</em></h1>
@@ -19,8 +22,12 @@
       @if (login) {
         <div class="door"><i-lucide name="lock-keyhole" [size]="24" /></div>
       }
-      <h2>{{ mfa() ? "Verificação em duas etapas" : titles[page] }}</h2>
-      @if (page === "termos") {
+      @if (!verify || requireConfirmation()) {
+        <h2>{{ mfa() ? "Verificação em duas etapas" : titles[page] }}</h2>
+      }
+      @if (verify && !requireConfirmation()) {
+        <p role="status">Consultando cadastro…</p>
+      } @else if (page === "termos") {
         <p>
           O MedTrilha é uma ferramenta educacional independente em
           desenvolvimento. Os exercícios de demonstração usam dados fictícios e
@@ -164,7 +171,7 @@
             ><i-lucide name="ticket" />Tenho um token de convite</a
           >
         }
-        @if (signup) {
+        @if (signup && requireConfirmation()) {
           <a class="center" routerLink="/confirmar"
             >Já tenho um código de confirmação</a
           >

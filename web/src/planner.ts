@@ -14,7 +14,7 @@ import {
   names,
   mondayOffset,
 } from "./planner-dates";
-import { Course, distribute } from "../../api/course-plan";
+import { Course, distribute, indexThemes } from "../../api/course-plan";
 import { CoursePreview } from "./course-preview";
 
 @Component({
@@ -27,6 +27,16 @@ export class Planner {
   fullDate = fullDate;
   topics = signal<Topic[]>([]);
   course = signal<Course | null>(null);
+  matchTheme = computed(() => {
+    const course = this.course();
+    return course ? indexThemes(course) : undefined;
+  });
+  themeNames = computed(
+    () =>
+      this.course()?.incidence.flatMap(({ themes }) =>
+        themes.map(([title]) => title),
+      ) ?? [],
+  );
   programOpen = signal(false);
   courseIndex = computed(() => {
     const course = this.course();
@@ -40,8 +50,7 @@ export class Planner {
     );
     return new Map(
       entries.map(
-        ({ block, lesson }, order) =>
-          [lesson.id, { block, order, theme: lesson.theme }] as const,
+        ({ block, lesson }, order) => [lesson.id, { block, order }] as const,
       ),
     );
   });
@@ -75,6 +84,19 @@ export class Planner {
   editing = signal(false);
   editingTopic: Topic | null = null;
   form = { front: "", deck: "", back: "", dueOn: "" };
+  autoDate = true;
+  get formPlan() {
+    return this.matchTheme()?.(this.form.front, this.editingTopic?.id);
+  }
+  get scheduledDay() {
+    return this.autoDate
+      ? addDays(this.today(), this.formPlan?.first ?? 0)
+      : this.form.dueOn;
+  }
+  setManualDate(day: string) {
+    this.form.dueOn = day;
+    this.autoDate = false;
+  }
   reviewing = signal<Topic | null>(null);
   recalled = signal(false);
   grades = ["Não lembrei", "Com dificuldade", "Lembrei", "Foi fácil"];
@@ -211,6 +233,8 @@ export class Planner {
     this.reviewing.set(null);
     this.notice.set("");
     this.editingTopic = topic ?? null;
+    this.autoDate =
+      !topic && !day && (!this.agenda() || this.selectedDay() === this.today());
     this.form = topic
       ? {
           front: topic.front,
@@ -234,9 +258,10 @@ export class Planner {
         ...this.form,
         deck: this.form.deck.trim() || "Geral",
         dueOn:
-          topic && this.form.dueOn === this.dayOf(topic)
+          (this.autoDate && this.formPlan) ||
+          (topic && this.form.dueOn === this.dayOf(topic))
             ? undefined
-            : this.form.dueOn,
+            : this.scheduledDay,
       };
       const saved = await this.api.request<Topic>(
         topic ? "study/cards/" + topic.id : "study/cards",

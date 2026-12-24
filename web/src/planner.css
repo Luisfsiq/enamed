@@ -397,6 +397,21 @@ mt-helix {
 .focused h2 {
   font-size: clamp(23px, 3vw, 32px);
 }
+.plan-hint {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  padding: 14px 16px;
+  background: #143442;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.plan-hint strong {
+  color: var(--green);
+}
+.plan-hint button {
+  margin-top: 6px;
+}
 .recall {
   justify-items: start;
 }

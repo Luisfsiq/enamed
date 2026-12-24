@@ -88,7 +88,7 @@ export async function authenticate(
   otp?: string,
 ) {
   const denied = new UnauthorizedException(
-    "Confira e-mail, senha e código de acesso. Verifique também a confirmação do e-mail.",
+    "Confira o e-mail, a senha e o código do autenticador, se solicitado.",
   );
   if (local) {
     const stored = user?.password;

@@ -34,6 +34,7 @@ for (const file of [
   "learning",
   "library",
   "main",
+  "reviews",
   "scheduling",
   "study",
   "supabase",

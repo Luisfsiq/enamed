@@ -85,7 +85,8 @@ Prefixo /api. Requisições POST exigem JSON e Origin igual a APP_ORIGIN. Os for
 
 | Método e rota | Acesso | Uso |
 |---|---|---|
-| POST /auth/register-with-invitation | Público | token, name, email, password e terms=true |
+| GET /auth/invitation-policy | Público | Retorna requireConfirmation e local |
+| POST /auth/register-with-invitation | Público | token, name, email, password e terms=true. Abre a sessão do estudante quando requireConfirmation é falso |
 | POST /auth/login | Público | email, password e otp na segunda etapa do proprietário |
 | POST /auth/request-code | Público | email e purpose verify ou reset |
 | POST /auth/confirm | Público | email, purpose, code e password para redefinição |
@@ -156,7 +157,7 @@ Execute `npm run generate`, `npm run remote:migrate`, `npm run remote:status` e 
 O teste do banco é independente do Auth. O modo local recusa NODE_ENV=production e endereços de banco externos.
 
 1. Desabilite o cadastro aberto e provedores alternativos. Confira a [configuração de Auth](https://supabase.com/docs/guides/self-hosting/auth/config). Em homologação, teste que signup direto com chave pública falha. Não dê acesso de leitura às tabelas da aplicação via Data API.
-2. Configure confirmação por e-mail, SMTP e os modelos de confirmação e recuperação para enviar o código {{ .Token }}. Valide o recebimento e a expiração com contas de teste. A integração usa [criação administrativa](https://supabase.com/docs/reference/javascript/auth-admin-createuser) e [reenvio da confirmação](https://supabase.com/docs/reference/javascript/auth-resend).
+2. Mantenha a confirmação global do Supabase ligada. Por padrão, após reservar o convite, a API usa [criação administrativa](https://supabase.com/docs/reference/javascript/auth-admin-createuser) com `email_confirm: true` somente para o novo estudante. O campo `verified` indica acesso liberado, sem comprovar posse da caixa de entrada. Para exigir confirmação nos novos convites, defina `INVITE_EMAIL_CONFIRMATION=true`. Nesse modo, a API cria o usuário com `email_confirm: false` e solicita o [envio da confirmação](https://supabase.com/docs/reference/javascript/auth-resend). Configure SMTP e os modelos de e-mail com `{{ .Token }}` para envio de códigos de recuperação e confirmação.
 3. Preencha SUPABASE_SERVICE_ROLE_KEY no arquivo privado da API. Para implantação, use APP_ORIGIN HTTPS sem barra final.
 4. Execute `npm run build` e `npm run remote:check` para verificar Auth e banco. Em ambiente com variáveis já injetadas, use `npm run supabase:check`. Não rode setup com banco externo. O seed inclui conteúdo demonstrativo e é exclusivo para testes. Sem seed e sem publicação editorial não há exercícios disponíveis.
 5. Em terminal privado, rode `npm run remote:owner`. Para uma identidade nova, confirme a criação e o envio do e-mail. O comando registra medtrilha_owner como booleano true em app_metadata, exige confirmação do e-mail e valida o [segundo fator](https://supabase.com/docs/reference/javascript/auth-mfa-challengeandverify) antes de inserir o proprietário no banco. Uma identidade preexistente só é aceita com a mesma marca administrativa e sem o campo redemption. Repita `npm run remote:check`. A conta local tem senha e autenticador independentes.

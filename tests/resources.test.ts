@@ -1,6 +1,60 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { schedule, nextQuestion } from "../api/scheduling";
+import { indexThemes, reviewPlan } from "../api/course-plan";
+import { incidence } from "../api/course-data";
+
+test("o título reconhece a incidência e o vínculo da aula sobrevive à edição", () => {
+  const match = indexThemes({
+    incidence,
+    blocks: [
+      {
+        release: "2026-01-05",
+        lessons: [
+          {
+            title: "Vias aéreas",
+            area: "Cirurgia",
+            color: 1,
+            id: "lesson",
+            theme: ["Trauma e queimaduras", 4, 6],
+          },
+        ],
+      },
+    ],
+  });
+  assert.equal(match("  VIAS AEREAS ")?.first, 1);
+  assert.equal(match("Dengue", "lesson")?.count, 10);
+  assert.equal(match("Dengue")?.first, 7);
+  assert.equal(match("Pré-natal")?.count, 4);
+  assert.equal(match("Pneumonia")?.first, 3);
+  assert.equal(match("Tema próprio"), undefined);
+  for (const group of incidence)
+    for (const theme of group.themes)
+      assert.deepEqual(match(theme[0]), reviewPlan(theme));
+});
+
+test("a incidência ajusta o ciclo sem impedir a nova tentativa em dez minutos", () => {
+  const now = new Date("2026-12-31T23:00:00Z");
+  for (const [count, days] of [
+    [4, [2, 4, 7, 14]],
+    [3, [5, 9, 14, 21]],
+    [2, [10, 14, 21, 30]],
+  ] as const) {
+    const plan = reviewPlan(["Tema", count, 0]);
+    let state = { interval: 0, ease: 2.5, repetitions: 0 };
+    assert.ok(
+      schedule(state, 1, now, plan).interval <
+        schedule(state, 3, now, plan).interval,
+    );
+    for (const day of days) {
+      state = schedule(state, 2, now, plan);
+      assert.equal(state.interval, day);
+    }
+    const retry = schedule(state, 0, now, plan);
+    assert.equal(+retry.due - +now, 600000);
+    assert.equal(schedule(retry, 2, now, plan).interval, days[0]);
+  }
+});
 test("revisão distingue confiança, antecipação, erro e recuperação", () => {
   const start = new Date("2026-12-22T12:00:00Z");
   const first = nextQuestion(undefined, true, "Seguro", false, start, start);

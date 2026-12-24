@@ -12,34 +12,13 @@ import { User } from "@prisma/client";
 import { z } from "zod";
 import { db, Account, Access, Owner, uuid } from "./core";
 import { areas } from "./learning";
-import { schedule } from "./scheduling";
-const cardData = z.object({
-  front: z.string().trim().min(2).max(800),
-  back: z.string().trim().max(2400).default(""),
-  deck: z.string().trim().min(1).max(60),
-  dueOn: z.iso.date().optional(),
-});
-const dueOn = (day: string) => new Date(day + "T00:00:00-03:00");
-function intervals(card: {
-  interval: number;
-  ease: number;
-  repetitions: number;
-}) {
-  return [0, 1, 2, 3].map((grade) => schedule(card, grade).interval);
-}
-const version = z.number().int().nonnegative();
-const change = z.discriminatedUnion("action", [
-  cardData.extend({ action: z.literal("edit"), revision: version }),
-  z.object({
-    action: z.literal("rate"),
-    grade: z.number().int().min(0).max(3),
-    revision: version,
-  }),
-  z.object({
-    action: z.enum(["pause", "resume", "restart"]),
-    revision: version,
-  }),
-]);
+import {
+  change,
+  describe,
+  newTopic,
+  reviewIndex,
+  updateTopic,
+} from "./reviews";
 export const visible = { status: { in: ["PUBLISHED", "DEMO"] } };
 @Controller("study")
 @UseGuards(Access)
@@ -49,17 +28,13 @@ export class Planner {
       where: { userId: u.id },
       orderBy: [{ due: "asc" }, { id: "asc" }],
     });
-    return cards.map((card) => ({
-      ...card,
-      intervals: intervals(card),
-    }));
+    const match = reviewIndex(u.id);
+    return cards.map((card) => describe(card, match(card.front, card.id)));
   }
   @Post("cards") async create(@Account() u: User, @Body() body: unknown) {
-    const { dueOn: day, ...topic } = cardData.strict().parse(body);
-    const card = await db.flashcard.create({
-      data: { userId: u.id, due: day ? dueOn(day) : new Date(), ...topic },
-    });
-    return { ...card, intervals: intervals(card) };
+    const { plan, data } = newTopic(body, reviewIndex(u.id));
+    const card = await db.flashcard.create({ data: { userId: u.id, ...data } });
+    return describe(card, plan);
   }
   @Post("cards/:id") modify(
     @Param("id") id: string,
@@ -67,32 +42,16 @@ export class Planner {
     @Account() u: User,
   ) {
     const cmd = change.parse(body);
+    const match = reviewIndex(u.id);
     return db.$transaction(async (tx) => {
       const card = await tx.flashcard.findFirst({
         where: { id: uuid.parse(id), userId: u.id },
       });
       if (!card) throw new NotFoundException();
-      if (cmd.action === "rate" && (card.suspended || card.due > new Date()))
+      const update = updateTopic(card, cmd, match);
+      if (!update)
         throw new ConflictException("Este cartão ainda não está disponível.");
-      const data =
-        cmd.action === "rate"
-          ? schedule(card, cmd.grade)
-          : cmd.action === "edit"
-            ? {
-                front: cmd.front,
-                back: cmd.back,
-                deck: cmd.deck,
-                due: cmd.dueOn ? dueOn(cmd.dueOn) : card.due,
-              }
-            : cmd.action === "restart"
-              ? {
-                  due: new Date(),
-                  interval: 0,
-                  ease: 2.5,
-                  repetitions: 0,
-                  suspended: false,
-                }
-              : { suspended: cmd.action === "pause" };
+      const { data, plan, rating } = update;
       const changed = await tx.flashcard.updateMany({
         where: { id, userId: u.id, revision: cmd.revision },
         data: { ...data, revision: { increment: 1 } },
@@ -102,17 +61,8 @@ export class Planner {
           "Este cartão foi alterado. Atualize a lista.",
         );
       const result = await tx.flashcard.findUniqueOrThrow({ where: { id } });
-      if (cmd.action === "rate")
-        await tx.rating.create({
-          data: {
-            cardId: id,
-            grade: cmd.grade,
-            interval: result.interval,
-            rule: "retrieval-v1",
-            createdAt: new Date(),
-          },
-        });
-      return { ...result, intervals: intervals(result) };
+      if (rating) await tx.rating.create({ data: rating });
+      return describe(result, plan);
     });
   }
 }

@@ -1,0 +1,35 @@
+{
+  "name": "medtrilha-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agenda de revisão offline para o ENAMED",
+  "author": "Luís Felipe Romão Bernardo Siqueira",
+  "scripts": {
+    "package": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.1"
+  },
+  "build": {
+    "appId": "br.medtrilha.desktop",
+    "productName": "MedTrilha",
+    "directories": { "app": "build/app", "output": "../release" },
+    "asar": true,
+    "win": {
+      "icon": "build/mark.ico",
+      "artifactName": "MedTrilha-Setup-${version}-x64.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "runAfterFinish": false,
+      "installerLanguages": ["pt_BR"],
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

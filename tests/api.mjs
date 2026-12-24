@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
 import { fixture } from "./fixture.mjs";
 test("convites, autorização e agenda de revisões", async (t) => {
   const { origin, owner, otp, db, code, secret, pgClient, schema } =
@@ -83,12 +85,24 @@ test("convites, autorização e agenda de revisões", async (t) => {
   await call(signup, data, "", 400);
   const student = await db.user.findUniqueOrThrow({ where: { email } });
   assert.equal(student.role, "STUDENT");
-  await call("auth/login", account, "", 401);
-  await call("auth/confirm", {
-    email,
-    purpose: "verify",
-    code: code(student.id),
-  });
+  assert.equal(student.verified, true);
+  const registered = two.find((x) => x.status === 201);
+  assert.equal(registered.result.requireConfirmation, false);
+  assert.equal(two.find((x) => x.status === 400).cookie, undefined);
+  assert.equal(
+    (await call("auth/me", undefined, registered.cookie, 200)).result.id,
+    student.id,
+  );
+  await call("auth/request-code", { email, purpose: "verify" }, "", 400);
+  await call(
+    "auth/confirm",
+    { email, purpose: "verify", code: "123456" },
+    "",
+    400,
+  );
+  assert.equal(await db.code.count(), 0);
+  await call("auth/logout", {}, registered.cookie);
+  await call("auth/login", { ...account, password: secret + "x" }, "", 401);
   const cookie = (await call("auth/login", account)).cookie;
   await call("admin/invitations", { days: 7 }, cookie, 403);
   await call("admin/users", undefined, cookie, 403);
@@ -209,6 +223,8 @@ test("convites, autorização e agenda de revisões", async (t) => {
   assert.equal(all.length, 442);
   assert.equal(all.find((card) => card.id === topic.id).due, rated.due);
   const trauma = all.find((card) => card.front === "Trauma: Vias Aéreas");
+  assert.equal(trauma.plan.count, 10);
+  assert.deepEqual(trauma.intervals, [0, 1, 2, 3]);
   assert.equal(trauma.due, "2025-12-31T03:00:00.000Z");
   assert.ok(
     all
@@ -223,6 +239,15 @@ test("convites, autorização e agenda de revisões", async (t) => {
     )
   ).result;
   const manual = all.find((card) => card.front === "Aleitamento Materno");
+  assert.equal(review.interval, trauma.intervals[2]);
+  const history = await db.rating.findFirstOrThrow({
+    where: { cardId: trauma.id },
+  });
+  assert.equal(history.rule, "incidence-v1:10");
+  assert.equal(
+    Date.parse(review.due) - history.createdAt.getTime(),
+    2 * 86400000,
+  );
   const stopped = all.find((card) => card.front === "Alimentação Infantil");
   await call(
     "study/cards/" + manual.id,
@@ -260,6 +285,49 @@ test("convites, autorização e agenda de revisões", async (t) => {
     (await call("study/cards", undefined, admin, 200)).result,
     [],
   );
+  const today = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Sao_Paulo",
+  }).format(new Date());
+  for (const [front, days, next] of [
+    ["  TRAUMA  ", 1, 2],
+    ["Pneumonia", 3, 5],
+    ["Dengue", 7, 10],
+  ]) {
+    const { result: added } = await call(
+      "study/cards",
+      { front, deck: "Geral" },
+      cookie,
+    );
+    const expected = new Date(today + "T03:00:00Z");
+    expected.setUTCDate(expected.getUTCDate() + days);
+    assert.equal(added.due, expected.toISOString());
+    assert.equal(added.intervals[2], next);
+    assert.deepEqual(
+      (await agenda()).find((card) => card.id === added.id),
+      added,
+    );
+  }
+  const { result: chosen } = await call(
+    "study/cards",
+    {
+      front: "Dengue",
+      deck: "Geral",
+      dueOn: "2020-01-01",
+    },
+    cookie,
+  );
+  assert.equal(chosen.due, "2020-01-01T03:00:00.000Z");
+  const { result: rerated } = await call(
+    "study/cards/" + chosen.id,
+    {
+      action: "rate",
+      grade: 2,
+      revision: chosen.revision,
+    },
+    cookie,
+  );
+  assert.equal(rerated.interval, chosen.intervals[2]);
+  assert.equal(rerated.intervals[2], 14);
   await call("admin/users/" + student.id + "/status", { blocked: true }, admin);
   await call("auth/me", undefined, cookie, 401);
   await call("auth/login", account, "", 401);
@@ -285,6 +353,52 @@ test("convites, autorização e agenda de revisões", async (t) => {
   await call("auth/confirm", reset, "", 400);
   await call("auth/login", account, "", 401);
   await call("auth/login", { email, password: reset.password });
+  // Exercise the hosted Auth branch against the temporary database only.
+  const core = createRequire(import.meta.url)("../dist/api/core.js");
+  const original = { local: core.local, admin: core.admin, auth: core.auth };
+  const remoteEmail = "remote@example.test";
+  const invite = await issue({ email: remoteEmail });
+  const provider = {
+    id: randomUUID(),
+    email: remoteEmail,
+    email_confirmed_at: new Date().toISOString(),
+  };
+  const createUser = t.mock.fn(async () => ({
+    data: { user: provider },
+    error: null,
+  }));
+  const resend = t.mock.fn();
+  try {
+    core.local = false;
+    core.admin = { createUser };
+    core.auth = () => ({ resend });
+    const registration = {
+      ...account,
+      email: remoteEmail,
+      token: invite.token,
+    };
+    await call(
+      signup,
+      { ...registration, email: "wrong@example.test" },
+      "",
+      400,
+    );
+    assert.equal(createUser.mock.callCount(), 0);
+    const created = await call(signup, registration);
+    await call(signup, registration, "", 400);
+    assert.equal(createUser.mock.callCount(), 1);
+    const payload = createUser.mock.calls[0].arguments[0];
+    assert.equal(payload.email_confirm, true);
+    assert.equal(payload.email, remoteEmail);
+    assert.equal(resend.mock.callCount(), 0);
+    const me = (await call("auth/me", undefined, created.cookie, 200)).result;
+    assert.equal(me.id, provider.id);
+    assert.equal(me.role, "STUDENT");
+    assert.equal(me.verified, true);
+    await call("admin/users", undefined, created.cookie, 403);
+  } finally {
+    Object.assign(core, original);
+  }
   const { rotateLocal } = await import("../dist/api/owner.js");
   const lookup = () =>
     db.user.findUniqueOrThrow({ where: { email: owner.email } });

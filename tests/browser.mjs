@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chromium, expect } from "@playwright/test";
 import { fixture } from "./fixture.mjs";
 test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
-  const { origin, owner, otp, secret, code, db } = await fixture(t, 3272);
+  const { origin, owner, otp, secret, db } = await fixture(t, 3272);
   const browser = await chromium.launch({
     channel: process.env.CHROME_CHANNEL || "chrome",
     headless: true,
@@ -23,6 +23,9 @@ test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
   const field = (name) => page.locator('[formcontrolname="' + name + '"]');
   const shot = async (name) => {
     await page.evaluate(() => document.fonts.ready);
+    const credit = page.locator("header mt-credit");
+    await expect(credit).toBeVisible();
+    await expect(credit).toContainText("Luís Felipe Romão Bernardo Siqueira");
     await page.screenshot({
       path: ".local/" + name + ".png",
       fullPage: true,
@@ -136,6 +139,8 @@ test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await expect(page.locator(".intro")).toBeHidden();
     await shot("mobile");
+    await page.goto(origin + "/confirmar");
+    await expect(page).toHaveURL(origin + "/entrar");
     await page.getByText("Tenho um token de convite").click();
     const email = "ana@example.test";
     await field("token").fill(token);
@@ -143,15 +148,13 @@ test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
     await field("email").fill(email);
     await field("password").fill(secret);
     await field("terms").check();
+    await expect(
+      page.getByText("Já tenho um código de confirmação"),
+    ).toHaveCount(0);
     await button("Criar conta").click();
-    await expect(button("Confirmar e-mail")).toBeVisible();
-    const user = await db.user.findUniqueOrThrow({ where: { email } });
-    await field("code").fill(code(user.id));
-    await button("Confirmar e-mail").click();
-    await expect(button("Entrar")).toBeVisible();
-    await field("password").fill(secret);
-    await button("Entrar").click();
     await expect(page).toHaveURL(origin + "/app");
+    const user = await db.user.findUniqueOrThrow({ where: { email } });
+    assert.equal(user.verified, true);
     await expect(
       page.getByRole("heading", { name: "Revisão de hoje" }),
     ).toBeVisible();
@@ -182,7 +185,26 @@ test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
     await expect(page.getByText(/Semana de revisão/)).toBeVisible();
     await button("Voltar").click();
     await button("Adicionar tema próprio").click();
+    const title = page.getByLabel("Tema", { exact: true });
+    const firstDue = page.getByLabel("Primeira revisão");
+    const base = await firstDue.inputValue();
+    const afterDays = (days) =>
+      new Date(Date.parse(base) + days * 86400000).toISOString().slice(0, 10);
+    await title.fill("Tuberculose");
+    await expect(firstDue).toHaveValue(afterDays(1));
+    await title.fill("Pneumonia");
+    await expect(firstDue).toHaveValue(afterDays(3));
+    await title.fill("Dengue");
+    await expect(firstDue).toHaveValue(afterDays(7));
+    await expect(page.locator(".plan-hint")).toContainText("Incidência baixa");
+    await shot("incidencia-mobile");
+    await firstDue.fill(afterDays(12));
+    await title.fill("Trauma");
+    await expect(firstDue).toHaveValue(afterDays(12));
+    await button("Usar data sugerida").click();
+    await expect(firstDue).toHaveValue(afterDays(1));
     await page.getByLabel("Tema", { exact: true }).fill("Eletrocardiograma");
+    await expect(firstDue).toHaveValue(base);
     await page.getByLabel("Área (opcional)").fill("Cardiologia");
     await page
       .getByLabel("Nota para conferir depois (opcional)")
@@ -225,7 +247,15 @@ test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
     await page.getByLabel("Próxima revisão").fill(newDay);
     await button("Salvar alterações").click();
     await expect(datePicker).toHaveValue(newDay);
+    await page.getByRole("link", { name: "Hoje", exact: true }).click();
+    await button("Adicionar tema").click();
+    await title.fill("Dengue");
+    await button("Programar revisão").click();
+    await expect(page.getByText(/Revisão marcada para/)).toBeVisible();
     await page.reload();
+    await page.getByRole("link", { name: "Agenda", exact: true }).click();
+    await datePicker.fill(afterDays(7));
+    await expect(button("Editar Dengue")).toBeVisible();
     await datePicker.fill(newDay);
     await expect(
       page.getByText("Eletrocardiograma", { exact: true }),

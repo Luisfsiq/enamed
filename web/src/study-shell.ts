@@ -1,16 +1,20 @@
 import { Component, inject, input, signal } from "@angular/core";
 import { Api, ui } from "./common";
+import { Credit } from "./credit";
 
 @Component({
   selector: "mt-study-shell",
-  imports: ui,
+  imports: [...ui, Credit],
   styleUrl: "study-shell.css",
   template: `
     <header>
       <div class="top">
-        <a class="brand" [routerLink]="adminLinks() ? '/admin' : '/app'"
-          ><img src="mark.svg" alt="" />MedTrilha</a
-        >
+        <div class="signature">
+          <a class="brand" [routerLink]="adminLinks() ? '/admin' : '/app'"
+            ><img src="mark.svg" alt="" />MedTrilha</a
+          >
+          <mt-credit />
+        </div>
         <nav
           [attr.aria-label]="adminLinks() ? 'Administração' : 'Estudos'"
           class="study-nav"
@@ -27,38 +31,44 @@ import { Api, ui } from "./common";
             </a>
           }
         </nav>
-        <div
-          class="account"
-          (keydown.escape)="open.set(false); toggle.focus()"
-          (focusout)="onBlur($event)"
-        >
-          <button
-            #toggle
-            class="identity"
-            aria-label="Minha conta"
-            [attr.aria-expanded]="open()"
-            (click)="open.set(!open())"
+        @if (api.offline) {
+          <span class="local" title="Agenda salva neste computador">
+            <i-lucide name="monitor" [size]="17" /> <span>Perfil local</span>
+          </span>
+        } @else {
+          <div
+            class="account"
+            (keydown.escape)="open.set(false); toggle.focus()"
+            (focusout)="onBlur($event)"
           >
-            <span class="avatar">{{ api.user()?.name?.charAt(0) }}</span>
-            <span class="name">{{ api.user()?.name }}</span>
-            <i-lucide name="chevron-down" [size]="16" />
-          </button>
-          @if (open()) {
-            <div class="dropdown">
-              <strong>{{ api.user()?.name }}</strong>
-              @if (api.user()?.role === "OWNER") {
-                <a [routerLink]="adminLinks() ? '/app' : '/admin/convites'">
-                  <i-lucide name="layers" />{{
-                    adminLinks() ? "Espaço de estudo" : "Administração"
-                  }}
-                </a>
-              }
-              <button (click)="api.logout()">
-                <i-lucide name="log-out" />Sair da conta
-              </button>
-            </div>
-          }
-        </div>
+            <button
+              #toggle
+              class="identity"
+              aria-label="Minha conta"
+              [attr.aria-expanded]="open()"
+              (click)="open.set(!open())"
+            >
+              <span class="avatar">{{ api.user()?.name?.charAt(0) }}</span>
+              <span class="name">{{ api.user()?.name }}</span>
+              <i-lucide name="chevron-down" [size]="16" />
+            </button>
+            @if (open()) {
+              <div class="dropdown">
+                <strong>{{ api.user()?.name }}</strong>
+                @if (api.user()?.role === "OWNER") {
+                  <a [routerLink]="adminLinks() ? '/app' : '/admin/convites'">
+                    <i-lucide name="layers" />{{
+                      adminLinks() ? "Espaço de estudo" : "Administração"
+                    }}
+                  </a>
+                }
+                <button (click)="api.logout()">
+                  <i-lucide name="log-out" />Sair da conta
+                </button>
+              </div>
+            }
+          </div>
+        }
       </div>
     </header>
     <main><ng-content /></main>

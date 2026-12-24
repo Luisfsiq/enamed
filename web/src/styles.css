@@ -230,6 +230,18 @@ label > textarea {
   color: white;
   min-height: 675px;
 }
+.scene .signature {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 0;
+  min-height: 0;
+  background: none;
+  border: 0;
+}
+.scene mt-credit {
+  font-size: 13px;
+}
 .brand {
   font-size: 28px;
   letter-spacing: -1.25px;
@@ -404,7 +416,8 @@ label > textarea {
     min-height: auto;
     padding: 22px 7%;
     background-image:
-      linear-gradient(90deg, #0b2c40 15%, #0b2c4000 85%), url("/trilha.svg");
+      linear-gradient(18deg, #0b2c40 22%, #0b2c40c9 47%, #0b2c4000 84%),
+      url("/trilha.svg");
     background-size:
       100% 100%,
       100% 460px;

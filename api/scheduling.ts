@@ -1,3 +1,5 @@
+import type { ReviewPlan } from "./course-plan";
+
 const earlyIntervals = [
   [1, 1, 1],
   [2, 3, 4],
@@ -9,6 +11,7 @@ export function schedule(
   card: { interval: number; ease: number; repetitions: number },
   grade: number,
   now = new Date(),
+  plan?: ReviewPlan,
 ) {
   const q = [1, 3, 4, 5][grade];
   const ease = Math.max(
@@ -17,6 +20,10 @@ export function schedule(
       100,
   );
   const repetitions = q < 3 ? 0 : card.repetitions + 1;
+  const target = plan?.returns[repetitions - 1];
+  const early = target
+    ? Math.round(target * [0, 0.65, 1, 1.3][grade])
+    : earlyIntervals[repetitions - 1]?.[grade - 1];
   const interval =
     repetitions === 0
       ? 0
@@ -24,7 +31,7 @@ export function schedule(
           3650,
           Math.max(
             card.interval + 1,
-            earlyIntervals[repetitions - 1]?.[grade - 1] ??
+            early ??
               Math.round(
                 card.interval *
                   (grade === 1 ? 1.3 : grade === 3 ? ease * 1.2 : ease),

@@ -15,7 +15,6 @@ Use um serviço para a interface e a API. O Supabase continua hospedando o banco
 | `SUPABASE_URL` | URL HTTPS do projeto atual. |
 | `SUPABASE_ANON_KEY` | Chave de acesso do cliente Supabase. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Chave administrativa restrita ao servidor. |
-| `OPENAI_API_KEY` e `OPENAI_MODEL` | Opcionais. Configure ambas para habilitar o tutor com IA, sujeito a cobrança. |
 
 5. Em **Settings → Networking → Public Networking**, use [Generate Domain](https://docs.railway.com/networking/domains/working-with-domains) e selecione a porta interna `8080` se for solicitada. Aplique as alterações. Se o painel só permitir gerar o domínio depois do primeiro envio, gere-o em seguida e refaça o deploy. A inicialização exige um domínio HTTPS.
 
@@ -45,7 +44,7 @@ Nunca envie a raiz do projeto, arquivos de ambiente, credenciais de migração, 
 
 - Abra o domínio gerado com o caminho `/entrar`. Faça login com a conta remota, abra o espaço de estudo e confira se **Hoje** e **Agenda** carregam.
 - No Supabase, ajuste **Authentication → URL Configuration → Site URL** para o endereço HTTPS. Mantenha o cadastro público e o acesso anônimo desativados e a confirmação de e-mail ativa.
-- Para cadastrar alunos fora da equipe do projeto, configure [SMTP próprio](https://supabase.com/docs/guides/auth/auth-smtp). Use `{{ .Token }}` nos [modelos de confirmação e recuperação](https://supabase.com/docs/guides/auth/auth-email-templates). Teste com um convite antes de divulgar.
+- O convite ativa a conta de estudante sem envio de e-mail por padrão. Para recuperar senhas fora da equipe do projeto ou exigir confirmação com `INVITE_EMAIL_CONFIRMATION=true`, configure [SMTP próprio](https://supabase.com/docs/guides/auth/auth-smtp). Use `{{ .Token }}` nos [modelos de confirmação e recuperação](https://supabase.com/docs/guides/auth/auth-email-templates). Teste com um convite antes de divulgar.
 - Para um piloto, mantenha uma instância. Antes de ampliar o acesso, valide os limites por IP atrás do proxy e os demais controles de [produção](arquitetura.md#homologação-com-supabase).
 
 ## Atualizações

@@ -1,0 +1,125 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { _electron as electron, expect } from "@playwright/test";
+
+test("Electron offline: revisões, cronograma e bancos independentes", async (t) => {
+  const base = mkdtempSync(join(tmpdir(), "medtrilha-test-"));
+  t.after(() => rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
+  const executablePath =
+    process.env.MEDTRILHA_EXE ||
+    resolve("desktop/node_modules/electron/dist/electron.exe");
+  const env = { ...process.env };
+  for (const key of Object.keys(env))
+    if (
+      /^(ELECTRON_RUN_AS_NODE|DATABASE_URL|SUPABASE_|AUTH_MODE|OPENAI_)/.test(
+        key,
+      )
+    )
+      delete env[key];
+
+  async function run(profile, exercise) {
+    const data = join(base, profile);
+    const application = await electron.launch({
+      executablePath,
+      env,
+      timeout: 20000,
+      args: [
+        "--user-data-dir=" + data,
+        "--host-resolver-rules=MAP * ~NOTFOUND",
+        ...(process.env.MEDTRILHA_EXE ? [] : [resolve("desktop/build/app")]),
+      ],
+    });
+    const external = [];
+    try {
+      const page = await application.firstWindow({ timeout: 15000 });
+      page.setDefaultTimeout(6000);
+      const context = page.context();
+      context.on("request", (req) => {
+        if (/^(https?|wss?):/.test(req.url())) external.push(req.url());
+      });
+      await context.setOffline(true);
+      page.on("pageerror", (error) => console.error(error.message));
+      page.on("console", (event) => {
+        if (event.type() === "error") console.error(event.text().slice(0, 240));
+      });
+      const path = await application.evaluate(({ app }) =>
+        app.getPath("userData"),
+      );
+      assert.equal(resolve(path), resolve(data));
+      assert.equal(
+        await application.evaluate(({ app }) => app.getName()),
+        "MedTrilha",
+      );
+      assert.equal(
+        await application.evaluate(({ app }) => app.getVersion()),
+        "1.0.0",
+      );
+      await page.waitForURL("medtrilha://app/app");
+      await expect(
+        page.getByRole("heading", { name: "Revisão de hoje" }),
+      ).toBeVisible();
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+      await expect(page.getByText("Perfil local")).toBeVisible();
+      await expect(page.locator("input[type=email]")).toHaveCount(0);
+      const button = (name) =>
+        page.getByRole("button", { name, exact: true }).first();
+      await exercise(page, button);
+      assert.deepEqual(external, []);
+    } finally {
+      await application.close();
+    }
+  }
+  await run("aluno A", async (page, button) => {
+    await button("Adicionar tema próprio").click();
+    await page.getByLabel("Tema", { exact: true }).fill("Trauma");
+    await expect(page.locator(".plan-hint")).toContainText("Incidência alta");
+    await page.getByLabel("Primeira revisão").fill("2020-01-01");
+    await button("Programar revisão").click();
+    await button("Revisar agora").click();
+    await button("Concluí a tentativa").click();
+    await expect(button("Lembrei")).toContainText("2 dias");
+    await button("Lembrei").click();
+    await expect(page.getByText(/Próxima revisão em/)).toBeVisible();
+    await button("Cronograma e recorrência").click();
+    await expect(page.getByText(/441 aulas em 48 blocos/)).toBeVisible();
+    await page.getByLabel("Início do cronograma").fill("2031-01-06");
+    await button("Usar cronograma").click();
+    await expect(page.getByText(/Cronograma atualizado/)).toBeVisible();
+    await page
+      .getByRole("link", { name: "Calendário geral", exact: true })
+      .click();
+    await expect(page.locator(".cube").first()).toBeVisible();
+  });
+  await run("aluno B", async (_page, button) => {
+    await expect(button("Adicionar tema próprio")).toBeVisible();
+  });
+  await run("aluno A", async (page, button) => {
+    await expect(
+      page.getByRole("heading", { name: "Revisões em dia" }),
+    ).toBeVisible();
+    await button("Cronograma e recorrência").click();
+    await expect(page.getByLabel("Início do cronograma")).toHaveValue(
+      "2031-01-06",
+    );
+    await button("Redistribuir aulas").click();
+    await expect(page.getByText(/Cronograma atualizado/)).toBeVisible();
+  });
+  const db = new DatabaseSync(join(base, "aluno A", "dados", "medtrilha.db"), {
+    readOnly: true,
+  });
+  try {
+    assert.equal(db.prepare("SELECT count(*) AS n FROM cards").get().n, 442);
+    assert.equal(db.prepare("SELECT count(*) AS n FROM ratings").get().n, 1);
+    assert.equal(db.prepare("SELECT interval FROM ratings").get().interval, 2);
+    assert.equal(
+      db.prepare("PRAGMA integrity_check").get().integrity_check,
+      "ok",
+    );
+  } finally {
+    db.close();
+  }
+});

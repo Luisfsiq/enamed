@@ -14,7 +14,15 @@ async function reconcile() {
           x.id === account.app_metadata.redemption && x.email === account.email,
       );
       if (r) {
-        await db.$transaction((tx) => complete(tx, r.id, account.id));
+        await db.$transaction((tx) =>
+          complete(
+            tx,
+            r.id,
+            account.id,
+            undefined,
+            !!account.email_confirmed_at,
+          ),
+        );
         pending.splice(pending.indexOf(r), 1);
       }
     }

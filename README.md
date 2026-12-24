@@ -1,6 +1,16 @@
 # MedTrilha
 
-Agenda privada de revisão espaçada para o ENAMED. Cadastre seus próprios temas, escolha a primeira data e consulte a agenda diária. O Angular e a API NestJS compartilham a mesma origem. O PostgreSQL armazena contas, convites, temas e avaliações pelo Prisma.
+Agenda de revisão espaçada para o ENAMED por Luís Felipe Romão Bernardo Siqueira.
+
+## Aplicativo offline para Windows x64
+
+Baixe [MedTrilha-Setup-1.0.0-x64.exe](https://github.com/Luisfsiq/enamed/releases/download/v1.0.0/MedTrilha-Setup-1.0.0-x64.exe) ou receba o instalador diretamente. Instale e abra **MedTrilha**. A agenda funciona desde o primeiro acesso sem internet, e-mail, senha, convite ou servidor. O instalador inclui as aulas do cronograma, as tabelas de incidência e tudo o que o aplicativo precisa para rodar.
+
+Cada conta do Windows tem uma agenda própria. Quem usa a mesma conta do Windows compartilha os dados. O banco fica em `%APPDATA%\MedTrilha\dados\medtrilha.db`. A agenda começa vazia e não sincroniza com o site. Para transferir o progresso ou fazer uma cópia de segurança, veja o [guia do aplicativo](docs/desktop.md).
+
+## Versão web
+
+O Angular e a API NestJS compartilham a mesma origem. O PostgreSQL armazena contas, convites, temas e avaliações pelo Prisma. As instruções sobre servidor, Supabase e autenticação abaixo são exclusivas da versão web.
 
 ## Rotina de revisão
 
@@ -8,10 +18,21 @@ Em **Hoje**, abra **Ver cronograma** ou **Cronograma e recorrência**. O Extensi
 
 Confira a distribuição semanal. Em **Usar cronograma**, a MedTrilha grava os temas na agenda da sua conta. **Redistribuir aulas** ajusta as datas dos temas originais ainda sem intervenções. Temas próprios, avaliados, editados ou pausados conservam os seus agendamentos.
 
-- Em **Hoje**, cadastre um tema ou comece pelo item com vencimento mais antigo. A fila inclui temas atrasados e os previstos para o dia.
+- Em **Hoje**, cadastre um tema ou comece pelo item com vencimento mais antigo. Ao adicionar um tema, selecione uma sugestão ou digite o nome. A agenda reconhece os temas do levantamento e os títulos de aulas associados. Você pode alterar a data sugerida. Uma data escolhida no calendário ou em outro dia da Agenda tem prioridade. Use **Usar data sugerida** para voltar ao cálculo automático.
 - Em **Agenda**, selecione um dia para ver o que está previsto. Edite a data ou pause um tema quando precisar reorganizar a rotina.
 - Em **Calendário geral**, alterne entre mês e ano. As cores mostram quantos temas estão programados para cada data. Passe o mouse ou use as setas do teclado para consultar os temas. Clique, toque ou pressione Enter para fixar a prévia e abrir a data na Agenda ou adicionar um tema. Escape fecha a prévia. O calendário acompanha o próximo agendamento de cada tema ativo.
-- Durante a revisão, tente explicar o tema de memória. Confira a nota que cadastrou, se houver, e indique como foi lembrar. A avaliação programa o retorno. O ciclo padrão usa intervalos de 1, 3, 7 e 14 dias, com ajustes por dificuldade e nova tentativa em 10 minutos se você não lembrou.
+- Durante a revisão, tente explicar o tema de memória. Confira a nota que cadastrou, se houver, e indique como foi lembrar. A avaliação programa o retorno. Se você não lembrou, tente novamente em 10 minutos.
+
+O cálculo soma as ocorrências nas provas regulares de 2025 e 2026. A primeira data conta a partir de hoje, no horário de Brasília. Cada intervalo seguinte conta a partir da revisão efetivamente realizada. Os intervalos são regras da agenda e podem variar conforme a dificuldade.
+
+| Incidência | Ocorrências | Primeira revisão | Intervalos seguintes com “Lembrei” |
+| --- | --- | --- | --- |
+| Alta | 4 ou mais | Amanhã | 2, 4, 7 e 14 dias |
+| Média | 3 | Em 3 dias | 5, 9, 14 e 21 dias |
+| Baixa | 1 ou 2 | Em 7 dias | 10, 14, 21 e 30 dias |
+| Sem correspondência | Desconhecidas | Hoje ou data escolhida | 1, 3, 7 e 14 dias |
+
+As aulas importadas mantêm a primeira data do cronograma. A incidência passa a orientar os retornos quando você avalia a aula. As datas já salvas ficam preservadas até a próxima avaliação ou edição manual.
 
 ## Hospedagem
 
@@ -35,6 +56,20 @@ Para aplicar novas migrações revisadas, use `npm.cmd run remote:migrate`. O co
 Após o build, use `npm.cmd run remote:preview` para abrir a [prévia com Supabase](http://127.0.0.1:4201/entrar). Entre com a senha criada em `remote:owner` e o código atual da entrada remota do autenticador. Os dados desta prévia são gravados no Supabase. O servidor escuta somente na interface local.
 
 O comando `npm.cmd run preview` abre a [prévia com PostgreSQL local](http://localhost:4200/entrar). Ela usa a senha e o autenticador locais. Use os endereços exatos para manter as sessões separadas e a origem correta.
+
+### Acesso por convite
+
+Por padrão, o estudante informa um convite válido, nome, e-mail e senha e aceita os termos. **Criar conta** abre a agenda diretamente. O servidor consome o convite uma única vez e ativa a conta sem enviar e-mail. Se o convite estiver vinculado a um endereço, informe esse mesmo endereço. A ativação não comprova que o estudante controla a caixa de entrada. Compartilhe o convite em privado.
+
+Para voltar a exigir um código nos novos cadastros, configure `INVITE_EMAIL_CONFIRMATION=true` no ambiente do servidor e reinicie a aplicação. Prepare o envio antes de reativar essa etapa. A recuperação de senha e a autenticação do proprietário são independentes dessa opção.
+
+### Código de confirmação por e-mail (opcional para estudantes)
+
+A tela `/confirmar` e o comando `remote:owner` aceitam o código enviado pelo Supabase. O modelo de cadastro fica em [supabase/templates/confirmation.html](supabase/templates/confirmation.html). Alterar o arquivo ou executar o build não publica o modelo no painel.
+
+1. Se o projeto usa o plano Free e foi criado a partir de 3 de junho de 2026, configure um [remetente SMTP próprio](https://supabase.com/dashboard/project/_/auth/smtp) antes de editar o modelo. O [serviço padrão tem restrições de personalização](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier).
+2. No projeto correto, abra [Email Templates](https://supabase.com/dashboard/project/_/auth/templates) e selecione **Confirm signup**. Use o assunto **Seu código de confirmação da MedTrilha**. Substitua o corpo pelo conteúdo do arquivo e salve. Mantenha a confirmação de e-mail habilitada. O Supabase preenche `{{ .Token }}` a cada envio.
+3. Com `INVITE_EMAIL_CONFIRMATION=true`, teste com uma nova conta por convite. Na tela de confirmação, digite o código do e-mail mais recente e selecione **Confirmar e-mail**. Para uma conta ainda pendente, use **Solicitar novo código**. Contas já confirmadas podem entrar normalmente.
 
 ### Primeiro proprietário no Supabase
 
@@ -68,8 +103,8 @@ O comando `npm.cmd run owner` cria o proprietário local. Para substituir uma ch
 1. No comando owner, informe seu e-mail e uma senha de 12 a 128 caracteres. Adicione a chave exibida ao autenticador como TOTP e digite o código atual. O comando aceita apenas o primeiro proprietário. Nenhuma senha padrão acompanha o projeto.
 2. Entre com e-mail, senha e código de seis dígitos. O segundo fator é obrigatório para o proprietário. O sistema local recusa reutilização de um código já empregado no login.
 3. Em **Convites**, selecione **Gerar token**, vincule um e-mail se desejar, defina a validade e confirme. Copie o token e compartilhe por um canal privado. A tela mostra o segredo apenas durante a criação. Se o perder, revogue o convite disponível e gere outro.
-4. Em outra janela privada, use **Tenho um token de convite**, preencha o cadastro e confirme. No ambiente local, abra o arquivo de verificação mais recente em .local/mail. A primeira linha identifica o destinatário e a segunda traz o código. Ele expira em 30 minutos e só funciona uma vez. A recuperação de senha usa o mesmo mecanismo com sufixo reset.
-5. Entre como estudante e use **Hoje** para programar o primeiro tema.
+4. Em outra janela privada, use **Tenho um token de convite**, preencha o cadastro e selecione **Criar conta**. Use **Hoje** para programar o primeiro tema. Nos próximos acessos, entre com e-mail e senha.
+5. Para recuperar a senha no ambiente local, abra o arquivo mais recente com sufixo `reset` em `.local/mail`. A primeira linha identifica o destinatário e a segunda traz o código. Ele expira em 30 minutos e só funciona uma vez.
 6. Em **Usuários**, bloquear uma conta encerra suas sessões. Reativá-la exige novo login. Convites consumidos continuam usados. **Auditoria** mostra os eventos administrativos mais recentes.
 
 ## Validação

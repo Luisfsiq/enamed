@@ -1,7 +1,7 @@
 {
   "name": "medtrilha",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "scripts": {
     "db": "node scripts/database.mjs",
     "generate": "prisma generate",
@@ -13,10 +13,13 @@
     "dev": "concurrently -k \"npm run api\" \"ng serve --proxy-config proxy.json --host 127.0.0.1\"",
     "api": "tsc -p api && node dist/api/main.js",
     "build": "tsc -p api && ng build",
+    "desktop:build": "tsc -p desktop && ng build --output-path dist/desktop-web && node desktop/build.mjs",
+    "desktop:test": "node --test tests/desktop.mjs",
+    "desktop:release": "npm run desktop:build && npm --prefix desktop run package",
     "start": "node dist/api/main.js",
     "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc -p api --noEmit && ngc -p web/tsconfig.json --noEmit",
-    "lint": "eslint api web/src tests",
+    "lint": "eslint api web/src tests desktop/main.ts desktop/store.ts desktop/build.mjs",
     "e2e": "node --test tests/browser.mjs",
     "integration": "node --test tests/api.mjs tests/providers.mjs",
     "preview": "node dist/api/main.js --preview",

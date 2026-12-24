@@ -21,6 +21,11 @@ main {
   gap: 12px;
   font-size: 14px;
 }
+.signature {
+  display: grid;
+  gap: 3px;
+  padding-block: 8px;
+}
 .brand {
   width: fit-content;
   font-size: 23px;
@@ -57,6 +62,15 @@ main {
   height: 2px;
   background: var(--green);
   box-shadow: 0 0 12px #52fcd790;
+}
+.local {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--sub);
+  white-space: nowrap;
 }
 .account {
   position: relative;
@@ -117,6 +131,9 @@ main {
   padding: clamp(26px, 4.5vh, 52px) 0 65px;
 }
 @media (max-width: 900px) {
+  .local span {
+    display: none;
+  }
   .study-nav a {
     padding: 0 12px;
   }

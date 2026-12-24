@@ -59,11 +59,12 @@ import {
   SlidersHorizontal,
   MousePointer2,
   Brain,
+  Monitor,
 } from "lucide-angular";
-import { authGuard, ownerGuard, Api } from "./common";
+import { authGuard, ownerGuard, Api, offline } from "./common";
 const login = () => import("./login").then((m) => m.Login);
 const planner = () => import("./planner").then((m) => m.Planner);
-const routes: Routes = [
+const onlineRoutes: Routes = [
   { path: "", redirectTo: "entrar", pathMatch: "full" },
   ...["entrar", "cadastro", "recuperar-senha", "confirmar", "termos"].map(
     (path) => ({ path, loadComponent: login }),
@@ -82,9 +83,12 @@ const routes: Routes = [
       { path: "**", redirectTo: "/admin" },
     ],
   },
+];
+const routes: Routes = [
+  ...(offline ? [] : onlineRoutes),
   {
     path: "app",
-    canActivate: [authGuard],
+    canActivate: offline ? [] : [authGuard],
     loadComponent: planner,
     children: [
       { path: "", pathMatch: "full", children: [] },
@@ -95,7 +99,7 @@ const routes: Routes = [
       { path: "**", redirectTo: "/app" },
     ],
   },
-  { path: "**", redirectTo: "entrar" },
+  { path: "**", redirectTo: offline ? "app" : "entrar" },
 ];
 @Component({
   selector: "mt-root",
@@ -176,6 +180,7 @@ bootstrapApplication(Root, {
         SlidersHorizontal,
         MousePointer2,
         Brain,
+        Monitor,
       }),
     ),
   ],

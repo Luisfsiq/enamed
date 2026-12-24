@@ -1,7 +1,12 @@
 import { Component, inject, signal } from "@angular/core";
 import { FormBuilder, Validators } from "@angular/forms";
 import { Api, ui } from "./common";
-@Component({ imports: ui, templateUrl: "login.html" })
+import { Credit } from "./credit";
+interface InvitationPolicy {
+  local: boolean;
+  requireConfirmation: boolean;
+}
+@Component({ imports: [...ui, Credit], templateUrl: "login.html" })
 export class Login {
   api = inject(Api);
   page = this.api.router.url.slice(1).split("?")[0];
@@ -32,6 +37,35 @@ export class Login {
   sent = signal(false);
   local = signal(Boolean(history.state?.local));
   notice = signal(history.state?.notice || "");
+  requireConfirmation = signal(false);
+  constructor() {
+    if (this.signup || this.verify) void this.loadPolicy();
+  }
+  private async loadPolicy() {
+    try {
+      const policy = await this.api.request<InvitationPolicy>(
+        "auth/invitation-policy",
+      );
+      if (this.api.router.url.split("?")[0] !== "/" + this.page) return;
+      this.requireConfirmation.set(policy.requireConfirmation);
+      this.local.set(policy.local);
+      if (this.verify && !policy.requireConfirmation) {
+        await this.api.router.navigateByUrl("/entrar", {
+          replaceUrl: true,
+          state: {
+            email: this.form.controls.email.value,
+            notice:
+              "Se você já usou seu convite, entre com o e-mail e a senha do cadastro.",
+          },
+        });
+      }
+    } catch {
+      if (this.verify)
+        this.api.error.set(
+          "Não foi possível consultar o cadastro. Atualize a página.",
+        );
+    }
+  }
   requestCode() {
     this.api.act(async () => {
       const { email } = this.form.getRawValue();
@@ -67,11 +101,17 @@ export class Login {
           u.role === "OWNER" ? "/admin/convites" : "/app",
         );
       } else if (this.signup) {
-        const { local } = await this.api.request<{ local: boolean }>(
+        const policy = await this.api.request<InvitationPolicy>(
           "auth/register-with-invitation",
           { email, password, name, token, terms },
         );
-        await router.navigateByUrl("/confirmar", { state: { email, local } });
+        if (policy.requireConfirmation) {
+          await router.navigateByUrl("/confirmar", {
+            state: { email, local: policy.local },
+          });
+        } else {
+          await router.navigateByUrl("/app", { replaceUrl: true });
+        }
       } else {
         await this.api.request("auth/confirm", {
           email,

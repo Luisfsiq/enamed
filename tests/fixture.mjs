@@ -32,6 +32,7 @@ export async function fixture(t, port) {
     );
   url.searchParams.set("schema", schema);
   Object.assign(process.env, {
+    INVITE_EMAIL_CONFIRMATION: "false",
     DATABASE_URL: url.href,
     APP_ORIGIN: origin,
     OPENAI_API_KEY: "",

@@ -3,6 +3,60 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+
+test("confirmação por código do Supabase exige o usuário do cadastro", async (t) => {
+  const template = readFileSync("supabase/templates/confirmation.html", "utf8");
+  assert.match(template, /{{\s*\.Token\s*}}/);
+  assert.doesNotMatch(template, /ConfirmationURL|TokenHash|href\s*=/i);
+  const require = createRequire(import.meta.url);
+  const core = require("../dist/api/core.js");
+  process.env.INVITE_EMAIL_CONFIRMATION = "true";
+  const { Accounts } = require("../dist/api/accounts.js");
+  const accounts = new Accounts();
+  const original = { local: core.local, auth: core.auth, db: core.db };
+  t.after(() => Object.assign(core, original));
+  const user = {
+    id: randomUUID(),
+    email: "student@example.test",
+    blocked: false,
+  };
+  const code = "012345";
+  let providerId = randomUUID();
+  const resend = t.mock.fn(async () => ({ error: null }));
+  const verifyOtp = t.mock.fn(async () => ({
+    data: { user: { id: providerId } },
+    error: null,
+  }));
+  core.local = false;
+  core.auth = () => ({ resend, verifyOtp, signOut: async () => ({}) });
+  const update = t.mock.fn(async () => ({}));
+  core.db = {
+    user: { findUnique: async () => user },
+    $transaction: async (fn) => fn({ user: { update } }),
+  };
+
+  await core.mail(user, "verify");
+  assert.deepEqual(resend.mock.calls[0].arguments[0], {
+    type: "signup",
+    email: user.email,
+  });
+  const confirm = () =>
+    accounts.confirm({ email: user.email, purpose: "verify", code });
+  await assert.rejects(confirm(), /Não foi possível concluir/);
+  assert.equal(update.mock.callCount(), 0);
+  providerId = user.id;
+  assert.deepEqual(await confirm(), { ok: true });
+  assert.deepEqual(verifyOtp.mock.calls[1].arguments[0], {
+    type: "email",
+    email: user.email,
+    token: code,
+  });
+  assert.deepEqual(update.mock.calls[0].arguments[0], {
+    where: { id: user.id },
+    data: { verified: true },
+  });
+});
 
 test("recusa autenticação local em banco remoto e Auth sem chave administrativa", () => {
   for (const [mode, expected] of [

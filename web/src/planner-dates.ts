@@ -1,3 +1,5 @@
+import type { ReviewPlan } from "../../api/course-plan";
+
 export interface Topic {
   id: string;
   front: string;
@@ -7,6 +9,7 @@ export interface Topic {
   suspended: boolean;
   revision: number;
   intervals: number[];
+  plan?: ReviewPlan;
 }
 
 const timeZone = "America/Sao_Paulo";

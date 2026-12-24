@@ -8,6 +8,7 @@ import {
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { DatePipe, NgTemplateOutlet } from "@angular/common";
 import { LucideAngularModule } from "lucide-angular";
+export const offline = location.protocol === "medtrilha:";
 export const ui = [
   RouterLink,
   RouterLinkActive,
@@ -36,6 +37,7 @@ export interface User {
 }
 @Injectable({ providedIn: "root" })
 export class Api {
+  readonly offline = offline;
   router = inject(Router);
   user = signal<User | null>(null);
   error = signal("");

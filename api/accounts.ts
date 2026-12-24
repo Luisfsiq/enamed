@@ -37,6 +37,11 @@ import {
 } from "./core";
 
 const credentials = z.object({ email, password: pass });
+const requireConfirmation =
+  z
+    .enum(["true", "false"])
+    .default("false")
+    .parse(process.env.INVITE_EMAIL_CONFIRMATION) === "true";
 const register = credentials
   .extend({
     name: z.string().trim().min(2).max(90),
@@ -76,6 +81,7 @@ export async function complete(
   id: string,
   providerId?: string,
   encoded?: string,
+  verified = !requireConfirmation,
 ) {
   const r = await tx.redemption.findUniqueOrThrow({ where: { id } });
   if (r.phase === "DONE")
@@ -86,6 +92,7 @@ export async function complete(
       name: r.name,
       email: r.email,
       role: "STUDENT",
+      verified,
       password: encoded,
       consentAt: r.createdAt,
     },
@@ -118,22 +125,38 @@ async function signup(data: z.infer<typeof register>) {
   const result = await admin!.createUser({
     email: data.email,
     password: data.password,
-    email_confirm: false,
+    email_confirm: !requireConfirmation,
     app_metadata: { redemption: reservation.id },
   });
-  if (!result.data.user) throw invalid();
+  if (
+    result.error ||
+    !result.data.user ||
+    (!requireConfirmation && !result.data.user.email_confirmed_at)
+  )
+    throw invalid();
   const id = result.data.user.id;
   return db.$transaction((tx) => complete(tx, reservation.id, id));
 }
 @Controller("auth")
 export class Accounts {
-  @Post("register-with-invitation") async register(@Body() body: unknown) {
+  @Get("invitation-policy") policy() {
+    return { requireConfirmation, local };
+  }
+  @Post("register-with-invitation") async register(
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     let user: User;
     try {
       user = await signup(register.parse(body));
     } catch {
       await audit(null, "Cadastro recusado ou pendente");
       throw invalid();
+    }
+    if (!requireConfirmation) {
+      if (user.role !== "STUDENT" || !user.verified) throw invalid();
+      await this.startSession(user, res);
+      return this.policy();
     }
     try {
       await mail(user, "verify");
@@ -142,7 +165,7 @@ export class Accounts {
         "Conta criada. Solicite um novo código de confirmação.",
       );
     }
-    return { local };
+    return this.policy();
   }
   @Post("login") async login(
     @Body() body: unknown,
@@ -159,20 +182,27 @@ export class Accounts {
     const user = await db.user.findUnique({ where: { email: data.email } });
     if (!(await authenticate(user, data.password, data.otp)))
       return { mfa: true };
+    await this.startSession(user!, res);
+    return { mfa: false };
+  }
+  private async startSession(user: User, res: Response) {
     const raw = token();
-    const expires = after(user!.role === "OWNER" ? 3600 : 28800);
+    const expires = after(user.role === "OWNER" ? 3600 : 28800);
     await db.$transaction(async (tx) => {
       const [account] = await tx.$queryRaw<
-        { blocked: boolean; password: string | null; mfa: string | null }[]
-      >`SELECT blocked,password,mfa FROM "User" WHERE id=${user!.id}::uuid FOR UPDATE`;
+        Pick<User, "blocked" | "verified" | "password" | "mfa" | "role">[]
+      >`SELECT blocked,verified,password,mfa,role FROM "User" WHERE id=${user.id}::uuid FOR UPDATE`;
       if (
+        !account ||
         account.blocked ||
-        account.password !== user!.password ||
-        account.mfa !== user!.mfa
+        !account.verified ||
+        account.role !== user.role ||
+        account.password !== user.password ||
+        account.mfa !== user.mfa
       )
         throw invalid();
       await tx.session.create({
-        data: { hash: hash(raw), userId: user!.id, expires },
+        data: { hash: hash(raw), userId: user.id, expires },
       });
     });
     res.cookie("mt", raw, {
@@ -182,7 +212,6 @@ export class Accounts {
       path: "/api",
       expires,
     });
-    return { mfa: false };
   }
   @UseGuards(Access) @Get("me") me(@Account() u: User) {
     return db.user.findUnique({ where: { id: u.id }, select: summary });
@@ -201,6 +230,7 @@ export class Accounts {
     const data = z
       .object({ email, purpose: z.enum(["verify", "reset"]) })
       .parse(body);
+    if (!requireConfirmation && data.purpose === "verify") throw invalid();
     const u = await db.user.findUnique({ where: { email: data.email } });
     if (u && !u.blocked && (data.purpose === "reset" || !u.verified))
       await mail(u, data.purpose).catch(() => undefined);
@@ -216,6 +246,7 @@ export class Accounts {
       })
       .parse(body);
     const reset = data.purpose === "reset";
+    if (!requireConfirmation && !reset) throw invalid();
     const u = await db.user.findUnique({ where: { email: data.email } });
     if (!u || u.blocked || (reset && !data.password)) throw invalid();
     if (!local) {
