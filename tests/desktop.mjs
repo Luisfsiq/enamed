@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { _electron as electron, expect } from "@playwright/test";
+import project from "../package.json" with { type: "json" };
 
 test("Electron offline: revisões, cronograma e bancos independentes", async (t) => {
   const base = mkdtempSync(join(tmpdir(), "medtrilha-test-"));
@@ -56,7 +57,7 @@ test("Electron offline: revisões, cronograma e bancos independentes", async (t)
       );
       assert.equal(
         await application.evaluate(({ app }) => app.getVersion()),
-        "1.0.0",
+        project.version,
       );
       await page.waitForURL("medtrilha://app/app");
       await expect(

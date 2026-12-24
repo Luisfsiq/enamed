@@ -4,7 +4,7 @@ Agenda de revisão espaçada para o ENAMED por Luís Felipe Romão Bernardo Siqu
 
 ## Aplicativo offline para Windows x64
 
-Baixe [MedTrilha-Setup-1.0.0-x64.exe](https://github.com/Luisfsiq/enamed/releases/download/v1.0.0/MedTrilha-Setup-1.0.0-x64.exe) ou receba o instalador diretamente. Instale e abra **MedTrilha**. A agenda funciona desde o primeiro acesso sem internet, e-mail, senha, convite ou servidor. O instalador inclui as aulas do cronograma, as tabelas de incidência e tudo o que o aplicativo precisa para rodar.
+Baixe [MedTrilha-Setup-1.0.1-x64.exe](https://github.com/Luisfsiq/enamed/releases/download/v1.0.1/MedTrilha-Setup-1.0.1-x64.exe) ou receba o instalador diretamente. Instale e abra **MedTrilha**. A agenda funciona desde o primeiro acesso sem internet, e-mail, senha, convite ou servidor. O instalador inclui as aulas do cronograma e a matriz de prioridades para 2027.
 
 Cada conta do Windows tem uma agenda própria. Quem usa a mesma conta do Windows compartilha os dados. O banco fica em `%APPDATA%\MedTrilha\dados\medtrilha.db`. A agenda começa vazia e não sincroniza com o site. Para transferir o progresso ou fazer uma cópia de segurança, veja o [guia do aplicativo](docs/desktop.md).
 
@@ -25,7 +25,7 @@ Confira a distribuição semanal. Em **Usar cronograma**, a MedTrilha grava os t
 
 ### Revisões para as provas de 2027
 
-Esta mudança está no código atual. O instalador publicado na versão 1.0.0 continua com o agendamento anterior.
+A partir da versão 1.0.1, a agenda usa a matriz de prioridades para 2027. Ao atualizar, as datas já marcadas e o histórico ficam preservados.
 
 Em **Adicionar tema**, use **Escolher da matriz 2027** ou digite um título. São 69 grupos de temas em cinco áreas. A prioridade é uma estratégia de estudo, sem representar percentual de cobrança em prova. Por exemplo, trauma abdominal é A, trauma torácico é B e queimaduras é C. Para diferenciar pneumonia em Clínica Médica (B) e Pediatria (A), informe a área ou selecione o tema completo.
 

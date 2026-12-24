@@ -2,7 +2,9 @@
 
 ## Instalação e primeiro acesso
 
-Use o instalador **MedTrilha-Setup-1.0.0-x64.exe** da [release v1.0.0](https://github.com/Luisfsiq/enamed/releases/tag/v1.0.0) em um computador Windows x64. Depois de obter o arquivo, você pode instalar e estudar sem conexão. O instalador não tem assinatura digital. Você pode conferir o SHA-256 com `Get-FileHash .\MedTrilha-Setup-1.0.0-x64.exe` e comparar com o arquivo de verificação da release.
+Use o instalador **MedTrilha-Setup-1.0.1-x64.exe** da [release v1.0.1](https://github.com/Luisfsiq/enamed/releases/tag/v1.0.1) em um computador Windows x64. Depois de obter o arquivo, você pode instalar e estudar sem conexão. O instalador não tem assinatura digital. Você pode conferir o SHA-256 com `Get-FileHash .\MedTrilha-Setup-1.0.1-x64.exe` e comparar com o arquivo de verificação da release.
+
+Se já usa a versão 1.0.0, feche o aplicativo e faça uma cópia da pasta de dados antes da atualização. Instale a nova versão na mesma conta do Windows. As datas existentes ficam mantidas e as novas regras entram em ação ao cadastrar ou avaliar um tema.
 
 Abra **MedTrilha** no menu Iniciar. Em **Hoje**, escolha **Ver cronograma** ou **Adicionar tema próprio**. O indicador **Perfil local** identifica a versão que salva os dados no computador. Não é necessário instalar Node.js, PostgreSQL ou qualquer outro serviço para estudar.
 

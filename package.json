@@ -1,7 +1,7 @@
 {
   "name": "medtrilha",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "scripts": {
     "db": "node scripts/database.mjs",
     "generate": "prisma generate",
