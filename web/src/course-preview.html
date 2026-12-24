@@ -44,9 +44,9 @@
       Antecipar os temas mais recorrentes de cada bloco
     </label>
     <p>
-      Um bloco por semana. As aulas destacadas no levantamento vêm primeiro
-        quando a opção está ativa. A incidência do tema nas provas e sua
-        avaliação definem o próximo retorno.
+      Um bloco por semana. A antecipação usa as ocorrências de 2025 e 2026
+      para ordenar as aulas novas. Depois da primeira avaliação, os retornos
+      seguem a matriz de prioridades de 2027 e o seu desempenho.
     </p>
     @if (course().settings) {
       <small
@@ -104,6 +104,11 @@
                   <div>
                     <strong>{{ lesson.title }}</strong>
                     <p>{{ lesson.area }}</p>
+                    @if (matchTheme()(lesson.title, lesson.id, lesson.area); as plan) {
+                      <p>Prioridade {{ plan.priority }} · base de {{ plan.first }} dias</p>
+                    } @else {
+                      <p>Ciclo padrão</p>
+                    }
                     @if (lesson.theme; as theme) {
                       <small class="highlight" [title]="lesson.priority ?? ''"
                         >{{ theme[0] }} ·

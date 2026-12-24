@@ -6,6 +6,12 @@ A área do estudante tem as telas **Hoje** e **Agenda**. O navegador consulta `G
 
 Os temas reaproveitam os registros de `Flashcard`. A frente guarda o tema, o verso guarda uma nota opcional e `due` define o vencimento. A agenda agrupa os vencimentos por data no fuso de Brasília. `Rating` registra cada avaliação e o intervalo calculado na mesma transação que atualiza o vencimento.
 
+O cadastro e as avaliações usam a matriz de 2027 em `api/review-matrix.ts` e o agendador de `api/scheduling.ts` tanto no Electron quanto na API. A identificação de cada aula usa seu título original antes de consultar o grupo histórico mais amplo. Os registros novos guardam a regra `residencia-2027:A`, `residencia-2027:B` ou `residencia-2027:C`. Temas fora da matriz usam `retrieval-v1`. Os registros anteriores permanecem intactos.
+
+`GET /api/study/program` devolve as preferências da fila. `POST /api/study/program/queue` salva modo, data opcional e pesos em `User.profile.reviewQueue` ou na tabela SQLite `preferences`. Essa operação independe da importação das aulas. A fila recalcula a ordem dos itens disponíveis em `api/review-queue.ts`. As cinco avaliações mais recentes de cada cartão acompanham sua descrição. O déficit é a fração das notas 0 e 1 e os erros recentes são notas 0 nos últimos 30 dias dessa amostra.
+
+Cada peso multiplica seu fator antes da soma. O tempo usa os dias desde a última avaliação divididos pelo intervalo-base, até duas vezes a base, mais as semanas de atraso. A proximidade multiplica a soma do déficit e dos erros por uma fração que cresce de zero a um nos 60 dias anteriores à prova e volta a zero depois dela. Empates seguem a data e a ordem do cronograma. No modo equilibrado cada área ocupa uma posição por rodada, descontando as avaliações de hoje na amostra.
+
 As seções sobre questões, simulados, aulas e tutor documentam os módulos anteriores. Esses módulos estão fora das rotas ativas.
 
 ## Dados

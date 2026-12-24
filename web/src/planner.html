@@ -80,6 +80,28 @@
       <form class="box stack focused" ngNativeValidate (ngSubmit)="save()">
         <div class="eyebrow"><i-lucide name="calendar-plus" />Agenda</div>
         <h2>{{ editingTopic ? "Editar revisão" : "Programar revisão" }}</h2>
+        @if (!editingTopic) {
+          <label
+            >Escolher da matriz 2027
+            <select
+              name="matrix"
+              #picker
+              (change)="form.front = picker.value; picker.value = ''"
+            >
+              <option value="" disabled selected>Selecionar por área</option>
+              @for (group of groups; track group.area) {
+                <optgroup [label]="group.area">
+                  @for (plan of group.themes; track plan.title) {
+                    <option [value]="plan.title">
+                      {{ plan.priority }} · {{ plan.first }} dias ·
+                      {{ plan.title }}
+                    </option>
+                  }
+                </optgroup>
+              }
+            </select>
+          </label>
+        }
         <label
           >Tema<input
             name="front"
@@ -91,18 +113,19 @@
             placeholder="Ex. Interpretação do hemograma"
         /></label>
         <datalist id="exam-themes">
-          @for (name of themeNames(); track name) {
-            <option [value]="name"></option>
+          @for (item of themeNames; track item.title) {
+            <option [value]="item.title">
+              {{ item.priority }} · {{ item.area }}
+            </option>
           }
         </datalist>
         @if (formPlan; as plan) {
           <div class="plan-hint" role="status">
             <strong
-              >Incidência {{ plan.level }} · {{ plan.count }}
-              {{ plan.count === 1 ? "ocorrência" : "ocorrências" }} em
-              2025–26</strong
+              >Prioridade {{ plan.priority }} · peso {{ plan.weight }} · base de
+              {{ plan.first }} dias</strong
             >
-            <span>{{ plan.title }}</span>
+            <span>{{ plan.area }} · {{ plan.title }}</span>
             @if (!editingTopic) {
               <span
                 >Primeira revisão sugerida em {{ interval(plan.first) }}.</span
@@ -120,9 +143,8 @@
           </div>
         } @else if (!editingTopic) {
           <small
-            >Escolha um tema da lista para calcular a primeira data pela
-            incidência nas provas. Para outros temas, escolha a data
-            abaixo.</small
+            >A matriz de 2027 sugere a primeira data. Para temas fora da matriz,
+            o ciclo começa hoje ou na data escolhida.</small
           >
         }
         <div class="grid">
@@ -140,7 +162,9 @@
               name="deck"
               [(ngModel)]="form.deck"
               maxlength="60"
-              placeholder="Ex. Clínica médica"
+              [placeholder]="
+                (!editingTopic && formPlan?.area) || 'Ex. Clínica médica'
+              "
           /></label>
         </div>
         <label
@@ -172,13 +196,7 @@
         @if (courseIndex().get(topic.id); as source) {
           <p>Bloco {{ source.block }}</p>
         }
-        @if (topic.plan; as plan) {
-          <p>
-            Incidência {{ plan.level }} · {{ plan.title }} apareceu
-            {{ plan.count }} {{ plan.count === 1 ? "vez" : "vezes" }} nas duas
-            edições analisadas.
-          </p>
-        }
+        <p>{{ reason(topic) }}</p>
         @if (!recalled()) {
           <p>
             Explique o que você lembra deste tema antes de consultar as suas
@@ -359,6 +377,7 @@
                 · Bloco {{ source.block }}
               }
             </p>
+            <p>{{ reason(topic) }}</p>
             <button class="primary" (click)="start(topic)">
               Revisar agora <i-lucide name="arrow-right" />
             </button>
@@ -401,6 +420,66 @@
           }
         </div>
       </section>
+      <details class="box preferences" #panel>
+        <summary>
+          Preferências de revisão ·
+          {{ queue().mode === "balanced" ? "Equilibrado" : "Direcionado" }}
+        </summary>
+        <form
+          class="stack"
+          ngNativeValidate
+          (ngSubmit)="savePreferences(panel)"
+        >
+          <div class="grid">
+            <label
+              >Ordem da fila
+              <select name="mode" [(ngModel)]="preferences.mode">
+                <option value="balanced">Equilibrado por área</option>
+                <option value="focused">Direcionado por pontuação</option>
+              </select>
+            </label>
+            <label
+              >Data da prova (opcional)
+              <input type="date" name="exam" [(ngModel)]="preferences.exam" />
+            </label>
+          </div>
+          <p>
+            O modo equilibrado alterna as áreas e considera o que você já
+            revisou hoje. O direcionado coloca os temas com maior pontuação
+            primeiro. Nos 60 dias antes da prova, dificuldades e erros ganham
+            mais peso.
+          </p>
+          <h3>Pesos da fila</h3>
+          <small
+            >Use valores de 0 a 10. Zero ignora o fator. O desempenho considera
+            as últimas cinco avaliações de cada tema e os erros nelas nos
+            últimos 30 dias.</small
+          >
+          <div class="weights">
+            @for (pair of factors; track pair[0]) {
+              <label
+                >{{ pair[1] }}
+                <input
+                  [name]="'weight-' + pair[0]"
+                  type="number"
+                  min="0"
+                  max="10"
+                  required
+                  [(ngModel)]="preferences.weights[pair[0]]"
+                />
+              </label>
+            }
+          </div>
+          <div class="inline">
+            <button class="primary" [disabled]="api.busy()">
+              Salvar preferências
+            </button>
+            <button type="button" class="secondary" (click)="resetWeights()">
+              Restaurar pesos
+            </button>
+          </div>
+        </form>
+      </details>
       <div class="overview" [class.annual]="!active().length">
         @if (todayTopics().length) {
           <section class="box">
@@ -420,22 +499,27 @@
               <i-lucide name="rotate-ccw" />Ciclo de revisão
             </h2>
             <div class="steps">
-              @for (n of next()?.plan?.returns ?? [1, 3, 7, 14]; track n) {
+              @for (
+                n of next()?.plan?.returns ??
+                  (next() ? [1, 3, 7, 14] : [7, 15, 30]);
+                track n
+              ) {
                 <div>
-                  <strong>{{ n }}</strong
-                  >{{ n === 1 ? "dia" : "dias" }}
+                  <strong>{{ n }}</strong>{{ n === 1 ? "dia" : "dias" }}
                 </div>
               }
             </div>
             <p>
               @if (next()?.plan; as plan) {
-                Intervalos para “Lembrei” em {{ plan.title }} (incidência
-                {{ plan.level }}).
+                Prioridade {{ plan.priority }} · intervalos de referência para
+                acertos seguidos em {{ plan.title }}.
+              } @else if (next()) {
+                Ciclo padrão para temas fora da matriz.
               } @else {
-                Intervalos padrão para “Lembrei” em temas sem incidência
-                identificada.
+                A matriz de 2027 sugere a primeira revisão em 7 dias para A, 15
+                para B e 30 para C.
               }
-              Cada avaliação ajusta a próxima revisão.
+              Cada avaliação ajusta o próximo retorno.
             </p>
           </section>
         }
@@ -503,11 +587,12 @@
         @if (courseIndex().get(topic.id); as source) {
           <span>Bloco {{ source.block }}</span>
         }
-        @if (topic.plan; as plan) {
+        @if (ready(topic)) {
+          <span class="incidence">{{ reason(topic) }}</span>
+        } @else if (topic.plan; as plan) {
           <span class="incidence"
-            >{{ plan.title }} · Incidência {{ plan.level }} · {{ plan.count }}
-            {{ plan.count === 1 ? "ocorrência" : "ocorrências" }} em
-            2025–26</span
+            >Prioridade {{ plan.priority }} · base de
+            {{ plan.first }} dias</span
           >
         }
         @if (dayOf(topic) < today()) {

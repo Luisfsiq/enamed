@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post, UseGuards } from "@nestjs/common";
 import { Prisma, User } from "@prisma/client";
 import { Account, Access, db } from "./core";
-import { programFor, programRows, settings } from "./reviews";
+import { programFor, programRows, queueSettings, settings } from "./reviews";
 
 function profileOf(profile: Prisma.JsonValue): Prisma.JsonObject {
   return profile && typeof profile === "object" && !Array.isArray(profile)
@@ -13,7 +13,20 @@ function profileOf(profile: Prisma.JsonValue): Prisma.JsonObject {
 @Controller("study/program")
 export class StudyProgram {
   @Get() get(@Account() user: User) {
-    return programFor(user.id, profileOf(user.profile).medcof2026);
+    const profile = profileOf(user.profile);
+    return programFor(user.id, profile.medcof2026, profile.reviewQueue);
+  }
+  @Post("queue") async preferences(
+    @Account() user: User,
+    @Body() body: unknown,
+  ) {
+    const queue = queueSettings.parse(body);
+    await db.$executeRaw`
+      UPDATE "User" SET profile =
+        (CASE WHEN jsonb_typeof(profile)='object' THEN profile ELSE '{}'::jsonb END)
+        || ${JSON.stringify({ reviewQueue: queue })}::jsonb
+      WHERE id=${user.id}::uuid`;
+    return queue;
   }
 
   @Post() async apply(@Account() user: User, @Body() body: unknown) {

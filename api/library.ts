@@ -19,6 +19,16 @@ import {
   reviewIndex,
   updateTopic,
 } from "./reviews";
+import { historySize } from "./review-queue";
+
+const history = {
+  select: { grade: true, createdAt: true },
+  orderBy: { createdAt: "desc" as const },
+  take: historySize,
+};
+function recall(rows: { grade: number; createdAt: Date }[]) {
+  return rows.map((r) => ({ grade: r.grade, at: +r.createdAt }));
+}
 export const visible = { status: { in: ["PUBLISHED", "DEMO"] } };
 @Controller("study")
 @UseGuards(Access)
@@ -26,10 +36,13 @@ export class Planner {
   @Get("cards") async cards(@Account() u: User) {
     const cards = await db.flashcard.findMany({
       where: { userId: u.id },
+      include: { history },
       orderBy: [{ due: "asc" }, { id: "asc" }],
     });
     const match = reviewIndex(u.id);
-    return cards.map((card) => describe(card, match(card.front, card.id)));
+    return cards.map(({ history, ...card }) =>
+      describe(card, match(card.front, card.id, card.deck), recall(history)),
+    );
   }
   @Post("cards") async create(@Account() u: User, @Body() body: unknown) {
     const { plan, data } = newTopic(body, reviewIndex(u.id));
@@ -46,9 +59,11 @@ export class Planner {
     return db.$transaction(async (tx) => {
       const card = await tx.flashcard.findFirst({
         where: { id: uuid.parse(id), userId: u.id },
+        include: { history },
       });
       if (!card) throw new NotFoundException();
-      const update = updateTopic(card, cmd, match);
+      const recent = recall(card.history);
+      const update = updateTopic(card, cmd, match, recent);
       if (!update)
         throw new ConflictException("Este cartão ainda não está disponível.");
       const { data, plan, rating } = update;
@@ -61,8 +76,11 @@ export class Planner {
           "Este cartão foi alterado. Atualize a lista.",
         );
       const result = await tx.flashcard.findUniqueOrThrow({ where: { id } });
-      if (rating) await tx.rating.create({ data: rating });
-      return describe(result, plan);
+      if (rating) {
+        await tx.rating.create({ data: rating });
+        recent.unshift({ grade: rating.grade, at: +rating.createdAt });
+      }
+      return describe(result, plan, recent.slice(0, historySize));
     });
   }
 }

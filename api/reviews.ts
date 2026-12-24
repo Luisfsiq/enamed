@@ -2,13 +2,9 @@ import { createHash } from "node:crypto";
 import type { Flashcard } from "@prisma/client";
 import { z } from "zod";
 import { courseBlocks, incidence, priorities } from "./course-data";
-import {
-  Course,
-  CourseSettings,
-  ReviewPlan,
-  distribute,
-  indexThemes,
-} from "./course-plan";
+import { Course, CourseSettings, distribute, indexThemes } from "./course-plan";
+import type { ReviewPlan } from "./review-matrix";
+import { defaultQueue, type Recall } from "./review-queue";
 import { schedule } from "./scheduling";
 
 // Shared by the HTTP API and the offline desktop database.
@@ -24,6 +20,23 @@ export const settings = z
       .max(7)
       .refine((days) => new Set(days).size === days.length),
     prioritize: z.boolean(),
+  })
+  .strict();
+
+const weight = z.number().int().min(0).max(10);
+export const queueSettings = z
+  .object({
+    mode: z.enum(["balanced", "focused"]),
+    exam: z.union([z.literal(""), z.iso.date()]),
+    weights: z
+      .object({
+        priority: weight,
+        deficit: weight,
+        time: weight,
+        errors: weight,
+        exam: weight,
+      })
+      .strict(),
   })
   .strict();
 
@@ -58,12 +71,18 @@ function catalog(userId: string): Course["blocks"] {
 }
 
 export function reviewIndex(userId: string) {
-  return indexThemes({ blocks: catalog(userId), incidence });
+  return indexThemes({ blocks: catalog(userId) });
 }
 
-export function programFor(userId: string, input: unknown): Course {
+export function programFor(
+  userId: string,
+  input: unknown,
+  preferences?: unknown,
+): Course {
   const saved = settings.safeParse(input);
+  const queue = queueSettings.safeParse(preferences);
   return {
+    queue: queue.success ? queue.data : defaultQueue,
     settings: saved.success ? saved.data : null,
     blocks: catalog(userId),
     incidence,
@@ -102,13 +121,18 @@ function firstDue(plan?: ReviewPlan, now = new Date()) {
   date.setUTCDate(date.getUTCDate() + plan.first);
   return date;
 }
-export function describe(card: Flashcard, plan?: ReviewPlan) {
+export function describe(
+  card: Flashcard,
+  plan?: ReviewPlan,
+  recent: Recall[] = [],
+) {
   const now = new Date();
   return {
     ...card,
+    recent,
     plan,
     intervals: [0, 1, 2, 3].map(
-      (grade) => schedule(card, grade, now, plan).interval,
+      (grade) => schedule(card, grade, now, plan, recent).interval,
     ),
   };
 }
@@ -129,7 +153,7 @@ export const change = z.discriminatedUnion("action", [
 type ThemeLookup = ReturnType<typeof reviewIndex>;
 export function newTopic(body: unknown, match: ThemeLookup) {
   const { dueOn: day, ...topic } = cardData.strict().parse(body);
-  const plan = match(topic.front);
+  const plan = match(topic.front, undefined, topic.deck);
 
   return { plan, data: { due: day ? dueOn(day) : firstDue(plan), ...topic } };
 }
@@ -137,14 +161,18 @@ export function updateTopic(
   card: Flashcard,
   cmd: z.infer<typeof change>,
   match: ThemeLookup,
+  recent: Recall[],
 ) {
   const now = new Date();
-  const plan = match(cmd.action === "edit" ? cmd.front : card.front, card.id);
-  if (cmd.action === "rate" && (card.suspended || card.due > now))
-    return null;
+  const plan = match(
+    cmd.action === "edit" ? cmd.front : card.front,
+    card.id,
+    cmd.action === "edit" ? cmd.deck : card.deck,
+  );
+  if (cmd.action === "rate" && (card.suspended || card.due > now)) return null;
   const data =
     cmd.action === "rate"
-      ? schedule(card, cmd.grade, now, plan)
+      ? schedule(card, cmd.grade, now, plan, recent)
       : cmd.action === "edit"
         ? {
             front: cmd.front,
@@ -172,7 +200,7 @@ export function updateTopic(
             cardId: card.id,
             grade: cmd.grade,
             interval: updated.interval,
-            rule: plan ? "incidence-v1:" + plan.count : "retrieval-v1",
+            rule: plan ? "residencia-2027:" + plan.priority : "retrieval-v1",
             createdAt: now,
           }
         : null,

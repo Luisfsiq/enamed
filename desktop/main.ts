@@ -49,6 +49,8 @@ async function respond(request: Request, store: LocalStore): Promise<Response> {
         const body = await request.json();
         if (pathname === "/api/study/cards") return send(store.create(body));
         if (pathname === "/api/study/program") return send(store.apply(body));
+        if (pathname === "/api/study/program/queue")
+          return send(store.preferences(body));
         const match = /^\/api\/study\/cards\/([a-f0-9-]{36})$/.exec(pathname);
         if (match) return send(store.modify(match[1], body));
       }

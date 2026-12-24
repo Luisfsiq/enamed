@@ -6,7 +6,12 @@ import {
   output,
   signal,
 } from "@angular/core";
-import { Course, CourseSettings, distribute } from "../../api/course-plan";
+import {
+  Course,
+  CourseSettings,
+  distribute,
+  indexThemes,
+} from "../../api/course-plan";
 import { Api, ui } from "./common";
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
@@ -25,6 +30,7 @@ const dateFormat = new Intl.DateTimeFormat("pt-BR", {
 export class CoursePreview {
   api = inject(Api);
   course = input.required<Course>();
+  matchTheme = computed(() => indexThemes(this.course()));
   today = input.required<string>();
   applied = output<string>();
   closePreview = output<void>();

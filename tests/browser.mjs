@@ -190,19 +190,23 @@ test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
     const base = await firstDue.inputValue();
     const afterDays = (days) =>
       new Date(Date.parse(base) + days * 86400000).toISOString().slice(0, 10);
-    await title.fill("Tuberculose");
-    await expect(firstDue).toHaveValue(afterDays(1));
+    await page
+      .getByLabel("Escolher da matriz 2027")
+      .selectOption("Queimaduras");
+    await expect(title).toHaveValue("Queimaduras");
+    await expect(firstDue).toHaveValue(afterDays(30));
+    await page.getByLabel("Área (opcional)").fill("");
     await title.fill("Pneumonia");
-    await expect(firstDue).toHaveValue(afterDays(3));
+    await expect(firstDue).toHaveValue(afterDays(15));
     await title.fill("Dengue");
     await expect(firstDue).toHaveValue(afterDays(7));
-    await expect(page.locator(".plan-hint")).toContainText("Incidência baixa");
+    await expect(page.locator(".plan-hint")).toContainText("Prioridade A");
     await shot("incidencia-mobile");
     await firstDue.fill(afterDays(12));
-    await title.fill("Trauma");
+    await title.fill("Trauma torácico");
     await expect(firstDue).toHaveValue(afterDays(12));
     await button("Usar data sugerida").click();
-    await expect(firstDue).toHaveValue(afterDays(1));
+    await expect(firstDue).toHaveValue(afterDays(15));
     await page.getByLabel("Tema", { exact: true }).fill("Eletrocardiograma");
     await expect(firstDue).toHaveValue(base);
     await page.getByLabel("Área (opcional)").fill("Cardiologia");
@@ -214,6 +218,20 @@ test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
     await expect(
       page.getByText("Eletrocardiograma", { exact: true }).last(),
     ).toBeVisible();
+    await page.locator(".preferences summary").click();
+    await page.getByLabel("Ordem da fila").selectOption("focused");
+    await page.getByLabel("Data da prova (opcional)").fill("2027-09-01");
+    await page.getByLabel("Erros recentes", { exact: true }).fill("6");
+    await shot("pesos-mobile");
+    await button("Salvar preferências").click();
+    await expect(page.getByText(/Preferências salvas/)).toBeVisible();
+    await page.reload();
+    await expect(page.locator(".preferences summary")).toContainText(
+      "Direcionado",
+    );
+    await expect(
+      page.getByLabel("Erros recentes", { exact: true }),
+    ).toHaveValue("6");
     await shot("dashboard");
     await button("Revisar agora").click();
     await expect(page.getByText("Relembrar como avaliar o ritmo.")).toHaveCount(

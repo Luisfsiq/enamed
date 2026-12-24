@@ -208,6 +208,24 @@ test("convites, autorização e agenda de revisões", async (t) => {
     themes.reduce((sum, row) => sum + row[1] + row[2], 0),
     200,
   );
+  const prefs = { ...course.queue, exam: "2027-09-01", mode: "focused" };
+  await call(
+    "study/program/queue",
+    { ...prefs, exam: "2027-02-30" },
+    cookie,
+    400,
+  );
+  await call(
+    "study/program/queue",
+    { ...prefs, weights: { ...prefs.weights, errors: -1 } },
+    cookie,
+    400,
+  );
+  await call("study/program/queue", prefs, cookie);
+  assert.deepEqual(
+    (await call("study/program", undefined, admin, 200)).result.queue,
+    course.queue,
+  );
   const plan = { start: "2025-12-31", days: [1, 3, 5], prioritize: true };
   await call("study/program", { ...plan, days: [] }, cookie, 400);
   const applied = await Promise.all([
@@ -217,15 +235,18 @@ test("convites, autorização e agenda de revisões", async (t) => {
   assert.equal(applied[0].result.added + applied[1].result.added, 441);
   const stored = (await call("study/program", undefined, cookie, 200)).result;
   assert.deepEqual(stored.settings, plan);
+  assert.deepEqual(stored.queue, prefs);
   const agenda = async () =>
     (await call("study/cards", undefined, cookie, 200)).result;
   const all = await agenda();
   assert.equal(all.length, 442);
   assert.equal(all.find((card) => card.id === topic.id).due, rated.due);
-  const trauma = all.find((card) => card.front === "Trauma: Vias Aéreas");
-  assert.equal(trauma.plan.count, 10);
-  assert.deepEqual(trauma.intervals, [0, 1, 2, 3]);
-  assert.equal(trauma.due, "2025-12-31T03:00:00.000Z");
+  const prenatal = all.find(
+    (card) => card.front === "Assistência ao Pré-Natal",
+  );
+  assert.equal(prenatal.plan.priority, "A");
+  assert.deepEqual(prenatal.intervals, [0, 4, 7, 10]);
+  assert.equal(prenatal.due, "2025-12-31T03:00:00.000Z");
   assert.ok(
     all
       .filter((card) => card.id !== topic.id)
@@ -233,20 +254,20 @@ test("convites, autorização e agenda de revisões", async (t) => {
   );
   const review = (
     await call(
-      "study/cards/" + trauma.id,
+      "study/cards/" + prenatal.id,
       { action: "rate", grade: 2, revision: 0 },
       cookie,
     )
   ).result;
   const manual = all.find((card) => card.front === "Aleitamento Materno");
-  assert.equal(review.interval, trauma.intervals[2]);
+  assert.equal(review.interval, prenatal.intervals[2]);
   const history = await db.rating.findFirstOrThrow({
-    where: { cardId: trauma.id },
+    where: { cardId: prenatal.id },
   });
-  assert.equal(history.rule, "incidence-v1:10");
+  assert.equal(history.rule, "residencia-2027:A");
   assert.equal(
     Date.parse(review.due) - history.createdAt.getTime(),
-    2 * 86400000,
+    7 * 86400000,
   );
   const stopped = all.find((card) => card.front === "Alimentação Infantil");
   await call(
@@ -278,7 +299,7 @@ test("convites, autorização e agenda de revisões", async (t) => {
   );
   assert.equal(changed.find((card) => card.id === stopped.id).due, stopped.due);
   assert.equal(
-    (await agenda()).find((card) => card.id === trauma.id).due,
+    (await agenda()).find((card) => card.id === prenatal.id).due,
     review.due,
   );
   assert.deepEqual(
@@ -289,9 +310,9 @@ test("convites, autorização e agenda de revisões", async (t) => {
     timeZone: "America/Sao_Paulo",
   }).format(new Date());
   for (const [front, days, next] of [
-    ["  TRAUMA  ", 1, 2],
-    ["Pneumonia", 3, 5],
-    ["Dengue", 7, 10],
+    ["  QUEIMADURAS  ", 30, 30],
+    ["Pneumonia", 15, 15],
+    ["Dengue", 7, 7],
   ]) {
     const { result: added } = await call(
       "study/cards",
@@ -327,7 +348,12 @@ test("convites, autorização e agenda de revisões", async (t) => {
     cookie,
   );
   assert.equal(rerated.interval, chosen.intervals[2]);
-  assert.equal(rerated.intervals[2], 14);
+  assert.equal(rerated.recent[0].grade, 2);
+  assert.deepEqual(
+    (await agenda()).find((t) => t.id === chosen.id),
+    rerated,
+  );
+  assert.equal(rerated.intervals[2], 10);
   await call("admin/users/" + student.id + "/status", { blocked: true }, admin);
   await call("auth/me", undefined, cookie, 401);
   await call("auth/login", account, "", 401);

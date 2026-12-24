@@ -40,7 +40,9 @@ const packed = await build({
 for (const path of Object.keys(packed.metafile.inputs)) {
   if (
     path.startsWith("../api/") &&
-    !/^\.\.\/api\/(reviews|scheduling|course-data|course-plan)\.ts$/.test(path)
+    !/^\.\.\/api\/(reviews|review-matrix|review-queue|scheduling|course-data|course-plan)\.ts$/.test(
+      path,
+    )
   )
     throw Error("Dependência de servidor inesperada: " + path);
 }

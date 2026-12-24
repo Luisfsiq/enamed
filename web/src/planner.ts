@@ -15,6 +15,14 @@ import {
   mondayOffset,
 } from "./planner-dates";
 import { Course, distribute, indexThemes } from "../../api/course-plan";
+import { matrix } from "../../api/review-matrix";
+import {
+  defaultQueue,
+  defaultWeights,
+  recommendation,
+  reviewQueue,
+  type QueueSettings,
+} from "../../api/review-queue";
 import { CoursePreview } from "./course-preview";
 
 @Component({
@@ -31,12 +39,37 @@ export class Planner {
     const course = this.course();
     return course ? indexThemes(course) : undefined;
   });
-  themeNames = computed(
-    () =>
-      this.course()?.incidence.flatMap(({ themes }) =>
-        themes.map(([title]) => title),
-      ) ?? [],
-  );
+  themeNames = matrix.map(({ plan }) => plan);
+  groups = [...new Set(this.themeNames.map((p) => p.area))].map((area) => ({
+    area,
+    themes: this.themeNames.filter((p) => p.area === area),
+  }));
+  queue = computed(() => this.course()?.queue ?? defaultQueue);
+  preferences = structuredClone(defaultQueue);
+  factors = [
+    ["priority", "Prioridade A/B/C"],
+    ["deficit", "Dificuldade"],
+    ["time", "Tempo e atraso"],
+    ["errors", "Erros recentes"],
+    ["exam", "Proximidade da prova"],
+  ] as const;
+  resetWeights() {
+    this.preferences.weights = { ...defaultWeights };
+  }
+  savePreferences(panel: HTMLDetailsElement) {
+    return this.api.act(async () => {
+      const queue = await this.api.request<QueueSettings>(
+        "study/program/queue",
+        this.preferences,
+      );
+      this.course.update((course) => course && { ...course, queue });
+      this.notice.set("Preferências salvas. A fila de hoje foi atualizada.");
+      panel.open = false;
+    });
+  }
+  reason(topic: Topic) {
+    return recommendation(topic, this.queue(), this.now()).reason;
+  }
   programOpen = signal(false);
   courseIndex = computed(() => {
     const course = this.course();
@@ -86,7 +119,11 @@ export class Planner {
   form = { front: "", deck: "", back: "", dueOn: "" };
   autoDate = true;
   get formPlan() {
-    return this.matchTheme()?.(this.form.front, this.editingTopic?.id);
+    return this.matchTheme()?.(
+      this.form.front,
+      this.editingTopic?.id,
+      this.form.deck,
+    );
   }
   get scheduledDay() {
     return this.autoDate
@@ -113,10 +150,20 @@ export class Planner {
       );
   });
   paused = computed(() => this.topics().filter((topic) => topic.suspended));
-  due = computed(() => this.active().filter((topic) => this.ready(topic)));
-  todayTopics = computed(() =>
-    this.active().filter((topic) => this.dayOf(topic) <= this.today()),
+  due = computed(() =>
+    reviewQueue(
+      [...this.active(), ...this.paused()],
+      this.queue(),
+      this.now(),
+      this.today(),
+    ),
   );
+  todayTopics = computed(() => [
+    ...this.due(),
+    ...this.active().filter(
+      (topic) => !this.ready(topic) && this.dayOf(topic) === this.today(),
+    ),
+  ]);
   next = computed(() => this.active().find((topic) => !this.ready(topic)));
   byDay = computed(() => {
     const days = new Map<string, Topic[]>();
@@ -172,6 +219,7 @@ export class Planner {
         this.api.request<Course>("study/program"),
       ]);
       this.course.set(course);
+      this.preferences = structuredClone(course.queue);
       this.topics.set(topics);
       this.now.set(Date.now());
     } catch {
@@ -256,7 +304,8 @@ export class Planner {
       const topic = this.editingTopic;
       const data = {
         ...this.form,
-        deck: this.form.deck.trim() || "Geral",
+        deck:
+          this.form.deck.trim() || (!topic && this.formPlan?.area) || "Geral",
         dueOn:
           (this.autoDate && this.formPlan) ||
           (topic && this.form.dueOn === this.dayOf(topic))

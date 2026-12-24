@@ -74,14 +74,18 @@ test("Electron offline: revisões, cronograma e bancos independentes", async (t)
     }
   }
   await run("aluno A", async (page, button) => {
+    await page.locator(".preferences summary").click();
+    await page.getByLabel("Ordem da fila").selectOption("focused");
+    await button("Salvar preferências").click();
+    await expect(page.getByText(/Preferências salvas/)).toBeVisible();
     await button("Adicionar tema próprio").click();
-    await page.getByLabel("Tema", { exact: true }).fill("Trauma");
-    await expect(page.locator(".plan-hint")).toContainText("Incidência alta");
+    await page.getByLabel("Tema", { exact: true }).fill("Trauma abdominal");
+    await expect(page.locator(".plan-hint")).toContainText("Prioridade A");
     await page.getByLabel("Primeira revisão").fill("2020-01-01");
     await button("Programar revisão").click();
     await button("Revisar agora").click();
     await button("Concluí a tentativa").click();
-    await expect(button("Lembrei")).toContainText("2 dias");
+    await expect(button("Lembrei")).toContainText("7 dias");
     await button("Lembrei").click();
     await expect(page.getByText(/Próxima revisão em/)).toBeVisible();
     await button("Cronograma e recorrência").click();
@@ -106,6 +110,9 @@ test("Electron offline: revisões, cronograma e bancos independentes", async (t)
       "2031-01-06",
     );
     await button("Redistribuir aulas").click();
+    await expect(page.locator(".preferences summary")).toContainText(
+      "Direcionado",
+    );
     await expect(page.getByText(/Cronograma atualizado/)).toBeVisible();
   });
   const db = new DatabaseSync(join(base, "aluno A", "dados", "medtrilha.db"), {
@@ -114,7 +121,7 @@ test("Electron offline: revisões, cronograma e bancos independentes", async (t)
   try {
     assert.equal(db.prepare("SELECT count(*) AS n FROM cards").get().n, 442);
     assert.equal(db.prepare("SELECT count(*) AS n FROM ratings").get().n, 1);
-    assert.equal(db.prepare("SELECT interval FROM ratings").get().interval, 2);
+    assert.equal(db.prepare("SELECT interval FROM ratings").get().interval, 7);
     assert.equal(
       db.prepare("PRAGMA integrity_check").get().integrity_check,
       "ok",

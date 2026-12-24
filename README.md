@@ -18,21 +18,33 @@ Em **Hoje**, abra **Ver cronograma** ou **Cronograma e recorrência**. O Extensi
 
 Confira a distribuição semanal. Em **Usar cronograma**, a MedTrilha grava os temas na agenda da sua conta. **Redistribuir aulas** ajusta as datas dos temas originais ainda sem intervenções. Temas próprios, avaliados, editados ou pausados conservam os seus agendamentos.
 
-- Em **Hoje**, cadastre um tema ou comece pelo item com vencimento mais antigo. Ao adicionar um tema, selecione uma sugestão ou digite o nome. A agenda reconhece os temas do levantamento e os títulos de aulas associados. Você pode alterar a data sugerida. Uma data escolhida no calendário ou em outro dia da Agenda tem prioridade. Use **Usar data sugerida** para voltar ao cálculo automático.
+- Em **Hoje**, cadastre um tema ou comece pelo primeiro item da fila de revisões disponíveis. Ao adicionar um tema, selecione uma sugestão ou digite o nome. A agenda reconhece os temas da matriz de 2027, subtemas e títulos de aulas associados. Você pode alterar a data sugerida. Uma data escolhida no calendário ou em outro dia da Agenda tem prioridade. Use **Usar data sugerida** para voltar ao cálculo automático.
 - Em **Agenda**, selecione um dia para ver o que está previsto. Edite a data ou pause um tema quando precisar reorganizar a rotina.
 - Em **Calendário geral**, alterne entre mês e ano. As cores mostram quantos temas estão programados para cada data. Passe o mouse ou use as setas do teclado para consultar os temas. Clique, toque ou pressione Enter para fixar a prévia e abrir a data na Agenda ou adicionar um tema. Escape fecha a prévia. O calendário acompanha o próximo agendamento de cada tema ativo.
 - Durante a revisão, tente explicar o tema de memória. Confira a nota que cadastrou, se houver, e indique como foi lembrar. A avaliação programa o retorno. Se você não lembrou, tente novamente em 10 minutos.
 
-O cálculo soma as ocorrências nas provas regulares de 2025 e 2026. A primeira data conta a partir de hoje, no horário de Brasília. Cada intervalo seguinte conta a partir da revisão efetivamente realizada. Os intervalos são regras da agenda e podem variar conforme a dificuldade.
+### Revisões para as provas de 2027
 
-| Incidência | Ocorrências | Primeira revisão | Intervalos seguintes com “Lembrei” |
+Esta mudança está no código atual. O instalador publicado na versão 1.0.0 continua com o agendamento anterior.
+
+Em **Adicionar tema**, use **Escolher da matriz 2027** ou digite um título. São 69 grupos de temas em cinco áreas. A prioridade é uma estratégia de estudo, sem representar percentual de cobrança em prova. Por exemplo, trauma abdominal é A, trauma torácico é B e queimaduras é C. Para diferenciar pneumonia em Clínica Médica (B) e Pediatria (A), informe a área ou selecione o tema completo.
+
+| Prioridade | Peso | Primeira revisão | Retornos com “Lembrei” em sequência |
 | --- | --- | --- | --- |
-| Alta | 4 ou mais | Amanhã | 2, 4, 7 e 14 dias |
-| Média | 3 | Em 3 dias | 5, 9, 14 e 21 dias |
-| Baixa | 1 ou 2 | Em 7 dias | 10, 14, 21 e 30 dias |
-| Sem correspondência | Desconhecidas | Hoje ou data escolhida | 1, 3, 7 e 14 dias |
+| A · Máxima | 3 | 7 dias | 7, 10 e até 14 dias |
+| B · Alta | 2 | 15 dias | 15, 22 e até 30 dias |
+| C · Moderada | 1 | 30 dias | 30, 45 e até 60 dias |
+| Fora da matriz | 1 na fila | Hoje ou data escolhida | Ciclo padrão de 1, 3, 7 e 14 dias, seguido de intervalos adaptativos |
 
-As aulas importadas mantêm a primeira data do cronograma. A incidência passa a orientar os retornos quando você avalia a aula. As datas já salvas ficam preservadas até a próxima avaliação ou edição manual.
+A primeira data conta a partir de hoje no horário de Brasília. As aulas importadas mantêm a primeira data do cronograma. Datas já gravadas, inclusive as escolhidas manualmente, ficam preservadas até uma nova avaliação ou edição. Cada retorno conta a partir da revisão realizada.
+
+O documento define as frequências-base e deixa a progressão em aberto. Nos temas da matriz, **Foi fácil** pode adiantar uma etapa, **Com dificuldade** reduz o intervalo e **Não lembrei** agenda nova tentativa em dez minutos. Depois de um erro recente, **Lembrei** programa um reforço em 4 dias para A ou 7 dias para B e C. Se o erro se repetir, esse reforço cai para 2 dias. Acertos seguintes recuperam o intervalo gradualmente.
+
+### Fila de hoje
+
+Em **Hoje → Preferências de revisão**, escolha o modo e, se desejar, a data da prova. O modo equilibrado alterna as áreas, considerando as revisões já realizadas no dia. O direcionado ordena os temas pela pontuação. Ambos respeitam as pausas e o horário de liberação. Alterar os pesos reorganiza a fila e preserva o cronograma.
+
+Os pesos iniciais são 2 para prioridade, 4 para dificuldade, 2 para tempo e atraso, 3 para erros e 3 para proximidade da prova. O desempenho usa as últimas cinco avaliações de cada tema. “Lembrei” e “Foi fácil” contam como recordações sem dificuldade. Cada “Não lembrei” nessa amostra nos últimos 30 dias aumenta a pontuação. Nos 60 dias anteriores à prova, o reforço cresce para quem teve dificuldade ou errou. A data da prova é opcional.
 
 ## Hospedagem
 

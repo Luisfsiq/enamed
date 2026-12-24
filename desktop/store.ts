@@ -8,9 +8,11 @@ import {
   programFor,
   programRows,
   reviewIndex,
+  queueSettings,
   settings,
   updateTopic,
 } from "../api/reviews";
+import { historySize } from "../api/review-queue";
 
 export class LocalError extends Error {
   constructor(
@@ -26,6 +28,7 @@ export class LocalError extends Error {
 export class LocalStore {
   private readonly db: DatabaseSync;
   private readonly id: string;
+  private readonly recentQuery: ReturnType<DatabaseSync["prepare"]>;
   private readonly match: ReturnType<typeof reviewIndex>;
 
   constructor(path: string) {
@@ -58,8 +61,14 @@ export class LocalStore {
       } else if (version !== 1) {
         throw Error("Versão do banco incompatível.");
       }
+      // Additive on existing v1 databases, including those without a course.
+      db.exec(`CREATE INDEX IF NOT EXISTS by_card_date ON ratings(cardId,createdAt);
+        CREATE TABLE IF NOT EXISTS preferences (name TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;`);
       this.id = db.prepare("SELECT id FROM profile").get()!.id as string;
       this.match = reviewIndex(this.id);
+      this.recentQuery = db.prepare(
+        "SELECT grade,createdAt FROM ratings WHERE cardId=? ORDER BY createdAt DESC,id DESC LIMIT ?",
+      );
     } catch (err) {
       db.close();
       throw err;
@@ -101,13 +110,22 @@ export class LocalStore {
     if (!row) throw new LocalError(404, "Tema não encontrado.");
     return this.card(row);
   }
+  private recent(id: string) {
+    return this.recentQuery
+      .all(id, historySize)
+      .map((r) => ({ grade: Number(r.grade), at: Number(r.createdAt) }));
+  }
   list() {
     return this.db
       .prepare("SELECT * FROM cards ORDER BY due,id")
       .all()
       .map((row) => {
         const card = this.card(row);
-        return describe(card, this.match(card.front, card.id));
+        return describe(
+          card,
+          this.match(card.front, card.id, card.deck),
+          this.recent(card.id),
+        );
       });
   }
   create(body: unknown) {
@@ -127,7 +145,7 @@ export class LocalStore {
           409,
           "Este cartão foi alterado. Atualize a lista.",
         );
-      const result = updateTopic(card, cmd, this.match);
+      const result = updateTopic(card, cmd, this.match, this.recent(id));
       if (!result)
         throw new LocalError(409, "Este cartão ainda não está disponível.");
       const saved = { ...card, ...result.data, revision: card.revision + 1 };
@@ -162,13 +180,29 @@ export class LocalStore {
             rating.rule,
             +rating.createdAt,
           );
-      return describe(saved, result.plan);
+      return describe(saved, result.plan, this.recent(id));
     });
   }
   program() {
     const config = this.db.prepare("SELECT settings FROM profile").get()!
       .settings;
-    return programFor(this.id, config ? JSON.parse(String(config)) : null);
+    const queue = this.db
+      .prepare("SELECT value FROM preferences WHERE name='queue'")
+      .get()?.value;
+    return programFor(
+      this.id,
+      config ? JSON.parse(String(config)) : null,
+      queue ? JSON.parse(String(queue)) : null,
+    );
+  }
+  preferences(body: unknown) {
+    const queue = queueSettings.parse(body);
+    this.db
+      .prepare(
+        "INSERT OR REPLACE INTO preferences(name,value) VALUES('queue',?)",
+      )
+      .run(JSON.stringify(queue));
+    return queue;
   }
   apply(body: unknown) {
     const config = settings.parse(body);

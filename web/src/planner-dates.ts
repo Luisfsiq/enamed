@@ -1,4 +1,5 @@
-import type { ReviewPlan } from "../../api/course-plan";
+import type { ReviewPlan } from "../../api/review-matrix";
+import type { Recall } from "../../api/review-queue";
 
 export interface Topic {
   id: string;
@@ -9,6 +10,7 @@ export interface Topic {
   suspended: boolean;
   revision: number;
   intervals: number[];
+  recent: Recall[];
   plan?: ReviewPlan;
 }
 
