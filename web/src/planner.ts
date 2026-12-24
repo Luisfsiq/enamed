@@ -15,7 +15,7 @@ import {
   mondayOffset,
 } from "./planner-dates";
 import { Course, distribute, indexThemes } from "../../api/course-plan";
-import { matrix } from "../../api/review-matrix";
+import { matrix, normalize } from "../../api/review-matrix";
 import {
   defaultQueue,
   defaultWeights,
@@ -117,7 +117,8 @@ export class Planner {
   editing = signal(false);
   editingTopic: Topic | null = null;
   form = { front: "", deck: "", back: "", dueOn: "" };
-  autoDate = true;
+  studied = true;
+  studiedOn = this.today();
   get formPlan() {
     return this.matchTheme()?.(
       this.form.front,
@@ -125,14 +126,14 @@ export class Planner {
       this.form.deck,
     );
   }
-  get scheduledDay() {
-    return this.autoDate
-      ? addDays(this.today(), this.formPlan?.first ?? 0)
-      : this.form.dueOn;
+  get suggestedDay() {
+    return this.studiedOn && this.studiedOn <= this.today()
+      ? addDays(this.studiedOn, this.formPlan?.first ?? 1)
+      : "";
   }
-  setManualDate(day: string) {
-    this.form.dueOn = day;
-    this.autoDate = false;
+  toggleStudy(value: boolean) {
+    this.studied = value;
+    if (value && this.studiedOn > this.today()) this.studiedOn = this.today();
   }
   reviewing = signal<Topic | null>(null);
   recalled = signal(false);
@@ -150,6 +151,13 @@ export class Planner {
       );
   });
   paused = computed(() => this.topics().filter((topic) => topic.suspended));
+  search = signal("");
+  matches = computed(() => {
+    const query = normalize(this.search());
+    return query
+      ? this.active().filter((t) => normalize(t.front).includes(query))
+      : [];
+  });
   due = computed(() =>
     reviewQueue(
       [...this.active(), ...this.paused()],
@@ -175,6 +183,23 @@ export class Planner {
     }
     return days;
   });
+  studiedByDay = computed(() => {
+    const days = new Map<string, Topic[]>();
+    for (const topic of this.topics()) {
+      for (const day of topic.studiedDays) {
+        const group = days.get(day) ?? [];
+        group.push(topic);
+        days.set(day, group);
+      }
+    }
+    return days;
+  });
+  completed = computed(
+    () =>
+      this.studiedByDay().get(
+        this.agenda() ? this.selectedDay() : this.today(),
+      ) ?? [],
+  );
   selectedTopics = computed(() => this.byDay().get(this.selectedDay()) ?? []);
   week = computed(() => {
     const selected = this.selectedDay();
@@ -186,6 +211,7 @@ export class Planner {
         day,
         label: names[index],
         count: this.byDay().get(day)?.length ?? 0,
+        done: this.studiedByDay().get(day)?.length ?? 0,
       };
     });
   });
@@ -202,6 +228,7 @@ export class Planner {
         this.cursor.set(this.selectedDay());
       }
       this.path.set(event.urlAfterRedirects);
+      this.search.set("");
       this.editing.set(false);
       this.programOpen.set(false);
       this.reviewing.set(null);
@@ -281,8 +308,9 @@ export class Planner {
     this.reviewing.set(null);
     this.notice.set("");
     this.editingTopic = topic ?? null;
-    this.autoDate =
-      !topic && !day && (!this.agenda() || this.selectedDay() === this.today());
+    const selected = day ?? (this.agenda() ? this.selectedDay() : this.today());
+    this.studied = !topic && selected <= this.today();
+    this.studiedOn = selected;
     this.form = topic
       ? {
           front: topic.front,
@@ -294,7 +322,7 @@ export class Planner {
           front: "",
           deck: "",
           back: "",
-          dueOn: day ?? (this.agenda() ? this.selectedDay() : this.today()),
+          dueOn: selected,
         };
     this.editing.set(true);
   }
@@ -306,22 +334,25 @@ export class Planner {
         ...this.form,
         deck:
           this.form.deck.trim() || (!topic && this.formPlan?.area) || "Geral",
+        studiedOn: this.studied ? this.studiedOn : undefined,
         dueOn:
-          (this.autoDate && this.formPlan) ||
-          (topic && this.form.dueOn === this.dayOf(topic))
+          this.studied || (topic && this.form.dueOn === this.dayOf(topic))
             ? undefined
-            : this.scheduledDay,
+            : this.form.dueOn,
       };
       const saved = await this.api.request<Topic>(
         topic ? "study/cards/" + topic.id : "study/cards",
         topic ? { ...data, action: "edit", revision: topic.revision } : data,
       );
       this.update(saved);
-      if (this.agenda()) this.selectedDay.set(this.dayOf(saved));
-      if (this.calendar()) this.zoom(this.dayOf(saved));
+      const day = this.studied ? saved.studiedDays[0] : this.dayOf(saved);
+      if (this.agenda()) this.selectedDay.set(day);
+      if (this.calendar()) this.zoom(day);
       this.editing.set(false);
       this.notice.set(
-        "Revisão marcada para " + this.fullDate(this.dayOf(saved)) + ".",
+        this.studied
+          ? this.confirmStudy(saved)
+          : "Revisão marcada para " + this.fullDate(this.dayOf(saved)) + ".",
       );
     });
   }
@@ -334,7 +365,21 @@ export class Planner {
     window.scrollTo(0, 0);
   }
 
-  change(topic: Topic, action: "rate" | "pause" | "resume", grade?: number) {
+  confirmStudy(topic: Topic) {
+    return (
+      "Estudo registrado em " +
+      this.fullDate(topic.studiedDays[0]) +
+      ". Próxima revisão em " +
+      this.fullDate(this.dayOf(topic)) +
+      "."
+    );
+  }
+
+  change(
+    topic: Topic,
+    action: "rate" | "study" | "pause" | "resume",
+    grade?: number,
+  ) {
     return this.api.act(async () => {
       const saved = await this.api.request<Topic>("study/cards/" + topic.id, {
         action,
@@ -343,14 +388,23 @@ export class Planner {
       });
       this.update(saved);
       this.reviewing.set(null);
-      const next =
-        this.fullDate(this.dayOf(saved)) + " às " + this.timeOf(saved);
+      if (action === "study" || action === "rate") {
+        this.search.set("");
+        if (this.agenda()) this.selectedDay.set(saved.studiedDays[0]);
+        this.notice.set(
+          action === "study"
+            ? this.confirmStudy(saved)
+            : "Revisão registrada. Próxima revisão em " +
+                this.fullDate(this.dayOf(saved)) +
+                " às " +
+                this.timeOf(saved) +
+                ".",
+        );
+        window.scrollTo(0, 0);
+        return;
+      }
       this.notice.set(
-        action === "pause"
-          ? "Tema pausado."
-          : action === "resume"
-            ? "Tema reativado na agenda."
-            : "Próxima revisão em " + next + ".",
+        action === "pause" ? "Tema pausado." : "Tema reativado na agenda.",
       );
     });
   }

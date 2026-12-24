@@ -2,11 +2,13 @@
 
 ## Agenda ativa
 
-A área do estudante tem as telas **Hoje** e **Agenda**. O navegador consulta `GET /api/study/cards` para listar os temas pessoais. `POST /api/study/cards` cria um tema com data inicial opcional. `POST /api/study/cards/:id` registra uma avaliação ou edita, pausa e retoma o tema. As alterações exigem o número de revisão atual do registro para detectar gravações concorrentes.
+A área do estudante tem as telas **Hoje**, **Agenda** e **Calendário geral**. O navegador consulta `GET /api/study/cards` para listar os temas pessoais. `POST /api/study/cards` registra um estudo em `studiedOn` (hoje por padrão). Para criar apenas uma pendência, envie `dueOn` no lugar de `studiedOn`. `POST /api/study/cards/:id` registra uma avaliação ou edita, pausa e retoma o tema. As alterações exigem o número de revisão atual do registro para detectar gravações concorrentes.
 
 Os temas reaproveitam os registros de `Flashcard`. A frente guarda o tema, o verso guarda uma nota opcional e `due` define o vencimento. A agenda agrupa os vencimentos por data no fuso de Brasília. `Rating` registra cada avaliação e o intervalo calculado na mesma transação que atualiza o vencimento.
 
-O cadastro e as avaliações usam a matriz de 2027 em `api/review-matrix.ts` e o agendador de `api/scheduling.ts` tanto no Electron quanto na API. A identificação de cada aula usa seu título original antes de consultar o grupo histórico mais amplo. Os registros novos guardam a regra `residencia-2027:A`, `residencia-2027:B` ou `residencia-2027:C`. Temas fora da matriz usam `retrieval-v1`. Os registros anteriores permanecem intactos.
+A ação `study` registra o dia atual e agenda a partir dele, inclusive para estudos antecipados ou atrasados. O banco da versão 1 exige um valor em `Rating.grade`. A regra `study-v1` usa 2 para selecionar o intervalo sugerido. Esses registros entram no calendário e ficam fora da amostra de desempenho. A resposta inclui os dias estudados sem duplicatas, o instante do último estudo e até cinco avaliações explícitas. Tanto o cadastro como a ação rápida salvam o histórico e o vencimento de forma atômica.
+
+O cadastro e as avaliações usam a matriz de 2027 em `api/review-matrix.ts` e o agendador de `api/scheduling.ts` tanto no Electron quanto na API. A identificação de cada aula usa seu título original antes de consultar o grupo histórico mais amplo. Os registros novos guardam a regra `residencia-2027:A`, `residencia-2027:B` ou `residencia-2027:C` nas avaliações explícitas. Temas fora da matriz usam `retrieval-v1`. Os registros anteriores permanecem intactos.
 
 `GET /api/study/program` devolve as preferências da fila. `POST /api/study/program/queue` salva modo, data opcional e pesos em `User.profile.reviewQueue` ou na tabela SQLite `preferences`. Essa operação independe da importação das aulas. A fila recalcula a ordem dos itens disponíveis em `api/review-queue.ts`. As cinco avaliações mais recentes de cada cartão acompanham sua descrição. O déficit é a fração das notas 0 e 1 e os erros recentes são notas 0 nos últimos 30 dias dessa amostra.
 
@@ -121,7 +123,7 @@ Prefixo /api. Requisições POST exigem JSON e Origin igual a APP_ORIGIN. Os for
 | GET /study/library | Sessão | Aulas visíveis, progresso pessoal e fontes externas |
 | POST /study/lessons/:id | Sessão | Atualizar done, favorite e note |
 | GET e POST /study/cards | Sessão | Buscar cartões pessoais ou criar com front, back e deck |
-| POST /study/cards/:id | Sessão | revision atual e action edit, pause, resume, restart ou rate com grade de 0 a 3 |
+| POST /study/cards/:id | Sessão | revision atual e action edit, pause, resume, restart, study ou rate com grade de 0 a 3 |
 | GET e POST /study/tutor | Sessão | Histórico ou consulta por lessonId e mode explain, hint ou quiz |
 | POST /study/tutor/:id/report | Sessão | Sinalizar resposta |
 | POST /study/tutor/clear | Sessão | Excluir histórico pessoal |

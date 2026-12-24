@@ -79,7 +79,15 @@
     } @else if (editing()) {
       <form class="box stack focused" ngNativeValidate (ngSubmit)="save()">
         <div class="eyebrow"><i-lucide name="calendar-plus" />Agenda</div>
-        <h2>{{ editingTopic ? "Editar revisão" : "Programar revisão" }}</h2>
+        <h2>
+          {{
+            editingTopic
+              ? "Editar revisão"
+              : studied
+                ? "Registrar estudo"
+                : "Programar revisão"
+          }}
+        </h2>
         @if (!editingTopic) {
           <label
             >Escolher da matriz 2027
@@ -119,44 +127,40 @@
             </option>
           }
         </datalist>
-        @if (formPlan; as plan) {
-          <div class="plan-hint" role="status">
-            <strong
-              >Prioridade {{ plan.priority }} · peso {{ plan.weight }} · base de
-              {{ plan.first }} dias</strong
-            >
-            <span>{{ plan.area }} · {{ plan.title }}</span>
-            @if (!editingTopic) {
-              <span
-                >Primeira revisão sugerida em {{ interval(plan.first) }}.</span
-              >
-              @if (!autoDate) {
-                <button
-                  type="button"
-                  class="secondary"
-                  (click)="autoDate = true"
-                >
-                  Usar data sugerida
-                </button>
-              }
-            }
-          </div>
-        } @else if (!editingTopic) {
-          <small
-            >A matriz de 2027 sugere a primeira data. Para temas fora da matriz,
-            o ciclo começa hoje ou na data escolhida.</small
-          >
+        @if (!editingTopic) {
+          <label class="study-option">
+            <input
+              type="checkbox"
+              name="studied"
+              [ngModel]="studied"
+              (ngModelChange)="toggleStudy($event)"
+            />
+            Já estudei este tema
+          </label>
         }
         <div class="grid">
-          <label
-            >{{ editingTopic ? "Próxima revisão" : "Primeira revisão"
-            }}<input
-              name="dueOn"
-              type="date"
-              [ngModel]="scheduledDay"
-              (ngModelChange)="setManualDate($event)"
-              required
-          /></label>
+          @if (studied) {
+            <label
+              >Data do estudo
+              <input
+                type="date"
+                name="studiedOn"
+                [(ngModel)]="studiedOn"
+                [max]="today()"
+                required
+              />
+            </label>
+          } @else {
+            <label
+              >{{ editingTopic ? "Próxima revisão" : "Primeira revisão" }}
+              <input
+                type="date"
+                name="dueOn"
+                [(ngModel)]="form.dueOn"
+                required
+              />
+            </label>
+          }
           <label
             >Área (opcional)<input
               name="deck"
@@ -167,6 +171,25 @@
               "
           /></label>
         </div>
+        @if (studied && suggestedDay && studiedOn <= today()) {
+          <div class="plan-hint" role="status">
+            <span
+              >{{
+                formPlan ? "Prioridade " + formPlan.priority : "Ciclo padrão"
+              }}
+              · {{ interval(formPlan?.first ?? 1) }}</span
+            >
+            <strong>Próxima revisão em {{ fullDate(suggestedDay) }}</strong>
+            @if (formPlan; as plan) {
+              <span>{{ plan.area }} · {{ plan.title }}</span>
+            }
+          </div>
+        } @else if (!studied && !editingTopic) {
+          <small
+            >A data fica reservada na agenda. Ao clicar em “Estudei hoje”, o
+            próximo retorno será calculado a partir desse dia.</small
+          >
+        }
         <label
           >Nota para conferir depois (opcional)<textarea
             name="back"
@@ -181,7 +204,13 @@
             class="primary"
             [disabled]="api.busy() || form.front.trim().length < 2"
           >
-            {{ editingTopic ? "Salvar alterações" : "Programar revisão" }}
+            {{
+              editingTopic
+                ? "Salvar alterações"
+                : studied
+                  ? "Registrar estudo"
+                  : "Programar revisão"
+            }}
           </button>
           <button type="button" (click)="editing.set(false)">Cancelar</button>
         </div>
@@ -232,6 +261,7 @@
       <div class="overview" [class.annual]="annual()">
         <mt-calendar
           [days]="byDay()"
+          [studied]="studiedByDay()"
           [today]="today()"
           [(cursor)]="cursor"
           [annual]="annual()"
@@ -306,7 +336,12 @@
           @for (entry of week(); track entry.day) {
             <button
               [attr.aria-label]="
-                fullDate(entry.day) + ', ' + entry.count + ' revisões'
+                fullDate(entry.day) +
+                ', ' +
+                entry.count +
+                ' revisões, ' +
+                entry.done +
+                ' temas estudados'
               "
               [attr.aria-pressed]="entry.day === selectedDay()"
               [attr.aria-current]="entry.day === today() ? 'date' : null"
@@ -314,6 +349,9 @@
             >
               <span>{{ entry.label }}</span>
               <strong>{{ entry.day.slice(8) }}</strong>
+              @if (entry.done) {
+                <i-lucide class="done-mark" name="check" [size]="12" />
+              }
               <span class="count" [class.empty-day]="!entry.count">{{
                 entry.count || "–"
               }}</span>
@@ -321,25 +359,28 @@
           }
         </div>
       </section>
-      <section class="box">
-        <h2 class="list-title">
-          <i-lucide name="list-checks" />O que revisar neste dia
-          <span class="count">{{ selectedTopics().length }}</span>
-        </h2>
-        @for (topic of selectedTopics(); track topic.id) {
-          <ng-container
-            *ngTemplateOutlet="topicRow; context: { $implicit: topic }"
-          />
-        } @empty {
-          <div class="empty">
-            <i-lucide name="calendar-clock" [size]="28" />
-            <p>Nenhum tema programado para este dia.</p>
-            <button (click)="openForm()">
-              Programar um tema <i-lucide name="arrow-right" [size]="16" />
-            </button>
-          </div>
-        }
-      </section>
+      @if (selectedTopics().length || !completed().length) {
+        <section class="box">
+          <h2 class="list-title">
+            <i-lucide name="list-checks" />O que revisar neste dia
+            <span class="count">{{ selectedTopics().length }}</span>
+          </h2>
+          @for (topic of selectedTopics(); track topic.id) {
+            <ng-container
+              *ngTemplateOutlet="topicRow; context: { $implicit: topic }"
+            />
+          } @empty {
+            <div class="empty">
+              <i-lucide name="calendar-clock" [size]="28" />
+              <p>Nenhum tema programado para este dia.</p>
+              <button (click)="openForm()">
+                Programar um tema <i-lucide name="arrow-right" [size]="16" />
+              </button>
+            </div>
+          }
+        </section>
+      }
+      <ng-container *ngTemplateOutlet="completedList" />
       @if (paused().length) {
         <details class="box paused">
           <summary>Temas pausados ({{ paused().length }})</summary>
@@ -378,9 +419,14 @@
               }
             </p>
             <p>{{ reason(topic) }}</p>
-            <button class="primary" (click)="start(topic)">
-              Revisar agora <i-lucide name="arrow-right" />
-            </button>
+            <div class="inline">
+              <button class="primary" (click)="start(topic)">
+                Revisar agora <i-lucide name="arrow-right" />
+              </button>
+              <ng-container
+                *ngTemplateOutlet="studyButton; context: { $implicit: topic }"
+              />
+            </div>
           } @else if (next(); as topic) {
             <div class="eyebrow">
               <i-lucide name="check" />Tudo certo por agora
@@ -420,6 +466,43 @@
           }
         </div>
       </section>
+      @if (active().length) {
+        <section class="box study-search">
+          <label
+            >Registrar estudo de um tema da agenda
+            <input
+              type="search"
+              placeholder="Buscar tema na agenda"
+              [ngModel]="search()"
+              (ngModelChange)="search.set($event)"
+            />
+          </label>
+          @if (search().trim()) {
+            <div class="results">
+              @for (topic of matches(); track topic.id) {
+                <div class="line row">
+                  <div>
+                    <strong>{{ topic.front }}</strong>
+                    <p>
+                      {{ topic.deck }} · Previsto para
+                      {{ dayOf(topic) | date: "dd/MM/yyyy" : "UTC" }}
+                    </p>
+                  </div>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      studyButton;
+                      context: { $implicit: topic }
+                    "
+                  />
+                </div>
+              } @empty {
+                <p>Nenhum tema ativo encontrado.</p>
+              }
+            </div>
+          }
+        </section>
+      }
+      <ng-container *ngTemplateOutlet="completedList" />
       <details class="box preferences" #panel>
         <summary>
           Preferências de revisão ·
@@ -575,6 +658,48 @@
   </section>
 </ng-template>
 
+<ng-template #studyButton let-topic>
+  @if (topic.studiedDays[0] !== today()) {
+    <button
+      class="secondary study"
+      [attr.aria-label]="'Estudei hoje · ' + topic.front"
+      [disabled]="api.busy()"
+      (click)="change(topic, 'study')"
+    >
+      <i-lucide name="check" [size]="16" /> Estudei hoje
+      <small>+{{ interval(topic.intervals[2]) }}</small>
+    </button>
+  } @else {
+    <span class="incidence"
+      ><i-lucide name="check" [size]="15" /> Estudado hoje</span
+    >
+  }
+</ng-template>
+<ng-template #completedList>
+  @if (completed().length) {
+    <section class="box completed">
+      <h2 class="list-title">
+        <i-lucide name="check" />
+        {{ agenda() ? "Estudados neste dia" : "Estudados hoje" }}
+        <span class="count">{{ completed().length }}</span>
+      </h2>
+      @for (topic of completed(); track topic.id) {
+        <div class="line row">
+          <strong>{{ topic.front }}</strong>
+          @if (topic.suspended) {
+            <small>Pausado</small>
+          } @else {
+            <button (click)="inspect(dayOf(topic))">
+              Próxima revisão · {{ dayOf(topic) | date: "dd/MM/yyyy" : "UTC" }}
+              <i-lucide name="arrow-right" [size]="15" />
+            </button>
+          }
+        </div>
+      }
+    </section>
+  }
+</ng-template>
+
 <ng-template #topicRow let-topic>
   <div class="line row topic">
     <i-lucide class="topic-mark" name="book-open" />
@@ -604,6 +729,9 @@
       </p>
     </div>
     <div class="inline actions">
+      <ng-container
+        *ngTemplateOutlet="studyButton; context: { $implicit: topic }"
+      />
       @if (ready(topic)) {
         <button
           class="secondary"

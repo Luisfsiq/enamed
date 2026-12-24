@@ -4,7 +4,7 @@ import { z } from "zod";
 import { courseBlocks, incidence, priorities } from "./course-data";
 import { Course, CourseSettings, distribute, indexThemes } from "./course-plan";
 import type { ReviewPlan } from "./review-matrix";
-import { defaultQueue, type Recall } from "./review-queue";
+import { defaultQueue, historySize, type Recall } from "./review-queue";
 import { schedule } from "./scheduling";
 
 // Shared by the HTTP API and the offline desktop database.
@@ -115,24 +115,63 @@ const dueOn = (day: string) => new Date(day + "T00:00:00-03:00");
 const saoPaulo = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Sao_Paulo",
 });
-function firstDue(plan?: ReviewPlan, now = new Date()) {
-  if (!plan) return now;
-  const date = dueOn(saoPaulo.format(now));
-  date.setUTCDate(date.getUTCDate() + plan.first);
-  return date;
+// Rating.grade is required in v1 databases. For study-v1, 2 selects the
+// standard interval only. The entry is never used as a recall assessment.
+const studyRule = "study-v1";
+const standardGrade = 2;
+type Entry = { grade: number; rule: string; createdAt: Date };
+
+// Both stores return newest first. Keep all calendar days independently
+// of the five scored reviews used to estimate performance.
+export function activity(history: Entry[]) {
+  const studiedDays = new Set<string>();
+  const recent: Recall[] = [];
+  for (const { createdAt, grade, rule } of history) {
+    studiedDays.add(saoPaulo.format(createdAt));
+    if (rule !== studyRule && recent.length < historySize)
+      recent.push({ grade, at: +createdAt });
+  }
+  return {
+    studiedDays: [...studiedDays],
+    recent,
+    lastStudy: history.length ? +history[0].createdAt : null,
+  };
 }
+type Activity = ReturnType<typeof activity>;
+
+function studied(
+  card: { interval: number; ease: number; repetitions: number },
+  plan: ReviewPlan | undefined,
+  day: string,
+  now: Date,
+  recent: Recall[],
+) {
+  const next = schedule(card, standardGrade, now, plan, recent);
+  const due = dueOn(day);
+  due.setUTCDate(due.getUTCDate() + next.interval);
+  return {
+    data: { interval: next.interval, repetitions: next.repetitions, due },
+    rating: {
+      grade: standardGrade,
+      rule: studyRule,
+      interval: next.interval,
+      createdAt: day === saoPaulo.format(now) ? now : dueOn(day),
+    },
+  };
+}
+
 export function describe(
   card: Flashcard,
   plan?: ReviewPlan,
-  recent: Recall[] = [],
+  log: Activity = activity([]),
 ) {
   const now = new Date();
   return {
     ...card,
-    recent,
+    ...log,
     plan,
     intervals: [0, 1, 2, 3].map(
-      (grade) => schedule(card, grade, now, plan, recent).interval,
+      (grade) => schedule(card, grade, now, plan, log.recent).interval,
     ),
   };
 }
@@ -145,23 +184,44 @@ export const change = z.discriminatedUnion("action", [
     revision: version,
   }),
   z.object({
-    action: z.enum(["pause", "resume", "restart"]),
+    action: z.enum(["pause", "resume", "restart", "study"]),
     revision: version,
   }),
 ]);
 
 type ThemeLookup = ReturnType<typeof reviewIndex>;
-export function newTopic(body: unknown, match: ThemeLookup) {
-  const { dueOn: day, ...topic } = cardData.strict().parse(body);
-  const plan = match(topic.front, undefined, topic.deck);
+const creation = cardData
+  .extend({ studiedOn: z.iso.date().optional() })
+  .strict()
+  .refine(
+    ({ dueOn, studiedOn }) =>
+      !studiedOn || (!dueOn && studiedOn <= saoPaulo.format(new Date())),
+  );
 
-  return { plan, data: { due: day ? dueOn(day) : firstDue(plan), ...topic } };
+export function newTopic(body: unknown, match: ThemeLookup) {
+  const { dueOn: day, studiedOn, ...topic } = creation.parse(body);
+  const plan = match(topic.front, undefined, topic.deck);
+  if (day)
+    return {
+      plan,
+      data: { ...topic, due: dueOn(day), interval: 0, repetitions: 0 },
+      rating: null,
+    };
+  const now = new Date();
+  const result = studied(
+    { interval: 0, ease: 2.5, repetitions: 0 },
+    plan,
+    studiedOn ?? saoPaulo.format(now),
+    now,
+    [],
+  );
+  return { plan, data: { ...topic, ...result.data }, rating: result.rating };
 }
 export function updateTopic(
   card: Flashcard,
   cmd: z.infer<typeof change>,
   match: ThemeLookup,
-  recent: Recall[],
+  log: Activity,
 ) {
   const now = new Date();
   const plan = match(
@@ -169,10 +229,20 @@ export function updateTopic(
     card.id,
     cmd.action === "edit" ? cmd.deck : card.deck,
   );
+  if (cmd.action === "study") {
+    const today = saoPaulo.format(now);
+    if (card.suspended || log.studiedDays[0] === today) return null;
+    const result = studied(card, plan, today, now, log.recent);
+    return {
+      plan,
+      data: result.data,
+      rating: { ...result.rating, cardId: card.id },
+    };
+  }
   if (cmd.action === "rate" && (card.suspended || card.due > now)) return null;
   const data =
     cmd.action === "rate"
-      ? schedule(card, cmd.grade, now, plan, recent)
+      ? schedule(card, cmd.grade, now, plan, log.recent)
       : cmd.action === "edit"
         ? {
             front: cmd.front,

@@ -9,6 +9,25 @@ header {
   background: #090f1deb;
   padding: 0;
 }
+header.desktop {
+  -webkit-app-region: drag;
+}
+header.desktop :is(a, button) {
+  -webkit-app-region: no-drag;
+}
+.local button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  margin-left: 6px;
+  color: var(--sub);
+}
+.local button:hover {
+  background: #a22e43;
+  color: white;
+}
 .top,
 main {
   margin: 0 auto;

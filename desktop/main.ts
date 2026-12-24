@@ -104,6 +104,8 @@ async function start() {
   });
   protocol.handle(scheme, (request) => respond(request, db));
   win = new BrowserWindow({
+    fullscreen: true,
+    frame: false,
     width: 1280,
     height: 850,
     minWidth: 720,
@@ -118,6 +120,11 @@ async function start() {
     },
   });
   win.setMenu(null);
+  win.webContents.on("before-input-event", (event, input) => {
+    if (input.key !== "F11" || input.type !== "keyDown" || !win) return;
+    event.preventDefault();
+    if (!input.isAutoRepeat) win.setFullScreen(!win.isFullScreen());
+  });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (event) => event.preventDefault());
   win.once("ready-to-show", () => win?.show());

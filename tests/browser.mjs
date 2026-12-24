@@ -186,29 +186,33 @@ test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
     await button("Voltar").click();
     await button("Adicionar tema próprio").click();
     const title = page.getByLabel("Tema", { exact: true });
-    const firstDue = page.getByLabel("Primeira revisão");
-    const base = await firstDue.inputValue();
+    const studiedOn = page.getByLabel("Data do estudo");
+    const base = await studiedOn.inputValue();
     const afterDays = (days) =>
       new Date(Date.parse(base) + days * 86400000).toISOString().slice(0, 10);
+    const fullDay = (date) =>
+      new Intl.DateTimeFormat("pt-BR", {
+        dateStyle: "full",
+        timeZone: "UTC",
+      }).format(new Date(date));
+    const hint = page.locator(".plan-hint");
     await page
       .getByLabel("Escolher da matriz 2027")
       .selectOption("Queimaduras");
     await expect(title).toHaveValue("Queimaduras");
-    await expect(firstDue).toHaveValue(afterDays(30));
-    await page.getByLabel("Área (opcional)").fill("");
+    await expect(hint).toContainText(fullDay(afterDays(30)));
     await title.fill("Pneumonia");
-    await expect(firstDue).toHaveValue(afterDays(15));
+    await expect(hint).toContainText(fullDay(afterDays(15)));
     await title.fill("Dengue");
-    await expect(firstDue).toHaveValue(afterDays(7));
-    await expect(page.locator(".plan-hint")).toContainText("Prioridade A");
+    await expect(hint).toContainText(fullDay(afterDays(7)));
+    await expect(hint).toContainText("Prioridade A");
     await shot("incidencia-mobile");
-    await firstDue.fill(afterDays(12));
-    await title.fill("Trauma torácico");
-    await expect(firstDue).toHaveValue(afterDays(12));
-    await button("Usar data sugerida").click();
-    await expect(firstDue).toHaveValue(afterDays(15));
-    await page.getByLabel("Tema", { exact: true }).fill("Eletrocardiograma");
-    await expect(firstDue).toHaveValue(base);
+    await studiedOn.fill(afterDays(-2));
+    await expect(hint).toContainText(fullDay(afterDays(5)));
+    await title.fill("Eletrocardiograma");
+    await expect(hint).toContainText(fullDay(afterDays(-1)));
+    await page.getByLabel("Já estudei este tema").uncheck();
+    await expect(page.getByLabel("Primeira revisão")).toHaveValue(base);
     await page.getByLabel("Área (opcional)").fill("Cardiologia");
     await page
       .getByLabel("Nota para conferir depois (opcional)")
@@ -268,12 +272,38 @@ test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
     await page.getByRole("link", { name: "Hoje", exact: true }).click();
     await button("Adicionar tema").click();
     await title.fill("Dengue");
-    await button("Programar revisão").click();
-    await expect(page.getByText(/Revisão marcada para/)).toBeVisible();
+    await button("Registrar estudo").click();
+    await expect(page.getByText(/Estudo registrado em/)).toContainText(
+      fullDay(afterDays(7)),
+    );
+    await expect(page.locator(".completed")).toContainText("Dengue");
     await page.reload();
     await page.getByRole("link", { name: "Agenda", exact: true }).click();
+    await expect(page.locator(".completed")).toContainText("Dengue");
     await datePicker.fill(afterDays(7));
     await expect(button("Editar Dengue")).toBeVisible();
+    await expect(button("Estudei hoje · Dengue")).toHaveCount(0);
+    await button("Adicionar tema").click();
+    await title.fill("Queimaduras");
+    await button("Programar revisão").click();
+    await expect(button("Estudei hoje · Queimaduras")).toContainText("30 dias");
+    await button("Estudei hoje · Queimaduras").click();
+    await expect(datePicker).toHaveValue(base);
+    await expect(page.locator(".completed")).toContainText("Queimaduras");
+    await expect(page.getByText(/Estudo registrado em/)).toContainText(
+      fullDay(afterDays(30)),
+    );
+    await shot("estudados-mobile");
+    await expect(
+      page.getByText("Nenhum tema programado para este dia."),
+    ).toHaveCount(0);
+    await page
+      .getByRole("link", { name: "Calendário geral", exact: true })
+      .click();
+    await page.locator('[data-date="' + base + '"]').tap();
+    await expect(page.getByRole("dialog")).toContainText("Queimaduras");
+    await expect(page.getByRole("dialog")).toContainText("Estudado");
+    await button("Abrir na agenda").click();
     await datePicker.fill(newDay);
     await expect(
       page.getByText("Eletrocardiograma", { exact: true }),

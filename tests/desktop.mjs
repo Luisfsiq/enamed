@@ -65,6 +65,41 @@ test("Electron offline: revisões, cronograma e bancos independentes", async (t)
       ).toBeVisible();
       assert.equal(await page.evaluate(() => navigator.onLine), false);
       await expect(page.getByText("Perfil local")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Fechar MedTrilha" }),
+      ).toBeVisible();
+      const fullscreen = () =>
+        application.evaluate(({ BrowserWindow, screen }) => {
+          const [win] = BrowserWindow.getAllWindows();
+          const bounds = win.getContentBounds();
+          const display = screen.getDisplayMatching(bounds).bounds;
+          return (
+            win.isFullScreen() &&
+            bounds.x === display.x &&
+            bounds.y === display.y &&
+            bounds.width === display.width &&
+            bounds.height === display.height
+          );
+        });
+      // Send the shortcut through Electron, where before-input-event runs.
+      const toggle = () =>
+        application.evaluate(({ BrowserWindow }) => {
+          const [win] = BrowserWindow.getAllWindows();
+          win.focus();
+          win.webContents.sendInputEvent({ type: "keyDown", keyCode: "F11" });
+          win.webContents.sendInputEvent({ type: "keyUp", keyCode: "F11" });
+        });
+      await expect.poll(fullscreen).toBe(true);
+      await toggle();
+      await expect
+        .poll(() =>
+          application.evaluate(({ BrowserWindow }) =>
+            BrowserWindow.getAllWindows()[0].isFullScreen(),
+          ),
+        )
+        .toBe(false);
+      await toggle();
+      await expect.poll(fullscreen).toBe(true);
       await expect(page.locator("input[type=email]")).toHaveCount(0);
       const button = (name) =>
         page.getByRole("button", { name, exact: true }).first();
@@ -82,6 +117,7 @@ test("Electron offline: revisões, cronograma e bancos independentes", async (t)
     await button("Adicionar tema próprio").click();
     await page.getByLabel("Tema", { exact: true }).fill("Trauma abdominal");
     await expect(page.locator(".plan-hint")).toContainText("Prioridade A");
+    await page.getByLabel("Já estudei este tema").uncheck();
     await page.getByLabel("Primeira revisão").fill("2020-01-01");
     await button("Programar revisão").click();
     await button("Revisar agora").click();
@@ -89,11 +125,18 @@ test("Electron offline: revisões, cronograma e bancos independentes", async (t)
     await expect(button("Lembrei")).toContainText("7 dias");
     await button("Lembrei").click();
     await expect(page.getByText(/Próxima revisão em/)).toBeVisible();
+    await button("Adicionar tema").click();
+    await page.getByLabel("Tema", { exact: true }).fill("Queimaduras");
+    await button("Registrar estudo").click();
+    await expect(page.locator(".completed")).toContainText("Queimaduras");
     await button("Cronograma e recorrência").click();
     await expect(page.getByText(/441 aulas em 48 blocos/)).toBeVisible();
     await page.getByLabel("Início do cronograma").fill("2031-01-06");
     await button("Usar cronograma").click();
     await expect(page.getByText(/Cronograma atualizado/)).toBeVisible();
+    await page.getByRole("searchbox").fill("trauma de torax");
+    await button("Estudei hoje · Trauma de Tórax").click();
+    await expect(page.locator(".completed")).toContainText("Trauma de Tórax");
     await page
       .getByRole("link", { name: "Calendário geral", exact: true })
       .click();
@@ -106,6 +149,7 @@ test("Electron offline: revisões, cronograma e bancos independentes", async (t)
     await expect(
       page.getByRole("heading", { name: "Revisões em dia" }),
     ).toBeVisible();
+    await expect(page.locator(".completed")).toContainText("Queimaduras");
     await button("Cronograma e recorrência").click();
     await expect(page.getByLabel("Início do cronograma")).toHaveValue(
       "2031-01-06",
@@ -120,9 +164,14 @@ test("Electron offline: revisões, cronograma e bancos independentes", async (t)
     readOnly: true,
   });
   try {
-    assert.equal(db.prepare("SELECT count(*) AS n FROM cards").get().n, 442);
-    assert.equal(db.prepare("SELECT count(*) AS n FROM ratings").get().n, 1);
-    assert.equal(db.prepare("SELECT interval FROM ratings").get().interval, 7);
+    assert.equal(db.prepare("SELECT count(*) AS n FROM cards").get().n, 443);
+    assert.equal(db.prepare("SELECT count(*) AS n FROM ratings").get().n, 3);
+    assert.equal(
+      db
+        .prepare("SELECT interval FROM ratings WHERE rule='residencia-2027:A'")
+        .get().interval,
+      7,
+    );
     assert.equal(
       db.prepare("PRAGMA integrity_check").get().integrity_check,
       "ok",

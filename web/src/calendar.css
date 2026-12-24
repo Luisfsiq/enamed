@@ -161,6 +161,24 @@
 .cube:hover {
   filter: none;
 }
+.done-mark,
+.studied {
+  color: var(--green);
+}
+.done-mark {
+  position: absolute;
+  right: 4px;
+  top: 1px;
+}
+.cube[aria-current]:has(.done-mark)::after {
+  display: none;
+}
+.year .done-mark {
+  right: 0;
+  top: 0;
+  transform: scale(0.7);
+  transform-origin: top right;
+}
 footer,
 footer span {
   display: flex;

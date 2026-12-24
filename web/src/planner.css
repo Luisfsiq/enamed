@@ -284,6 +284,7 @@ mt-helix {
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .week button {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 6px;
@@ -318,6 +319,60 @@ mt-helix {
   font-size: 24px;
   color: var(--ink);
   line-height: 1.2;
+}
+.done-mark {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  color: var(--green);
+}
+.study-option,
+.completed button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.study-option input {
+  accent-color: var(--green);
+  margin: 0;
+}
+.study-search input {
+  margin-top: 10px;
+}
+.results {
+  max-height: 320px;
+  overflow: auto;
+  margin-top: 12px;
+  padding: 5px;
+}
+.results p {
+  font-size: 13px;
+}
+.completed button {
+  color: var(--green);
+  font-size: 13px;
+  padding: 6px 0;
+}
+.study small {
+  color: var(--green);
+  white-space: nowrap;
+}
+.actions .study {
+  background: var(--soft);
+  border-color: #28605e;
+}
+.actions .study i-lucide {
+  margin: 0;
+}
+.daily .study {
+  min-height: 46px;
+}
+.actions {
+  gap: 6px;
+}
+.actions .incidence {
+  font-size: 13px;
 }
 .week .empty-day {
   background: none;

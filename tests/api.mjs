@@ -310,9 +310,9 @@ test("convites, autorização e agenda de revisões", async (t) => {
     timeZone: "America/Sao_Paulo",
   }).format(new Date());
   for (const [front, days, next] of [
-    ["  QUEIMADURAS  ", 30, 30],
-    ["Pneumonia", 15, 15],
-    ["Dengue", 7, 7],
+    ["  QUEIMADURAS  ", 30, 45],
+    ["Pneumonia", 15, 22],
+    ["Dengue", 7, 10],
   ]) {
     const { result: added } = await call(
       "study/cards",
@@ -323,11 +323,52 @@ test("convites, autorização e agenda de revisões", async (t) => {
     expected.setUTCDate(expected.getUTCDate() + days);
     assert.equal(added.due, expected.toISOString());
     assert.equal(added.intervals[2], next);
+    assert.deepEqual(added.studiedDays, [today]);
+    assert.deepEqual(added.recent, []);
+    await call(
+      "study/cards/" + added.id,
+      { action: "study", revision: added.revision },
+      cookie,
+      409,
+    );
     assert.deepEqual(
       (await agenda()).find((card) => card.id === added.id),
       added,
     );
   }
+  const own = { front: "Dengue", deck: "Geral" };
+  await call("study/cards", { ...own, studiedOn: "2099-01-01" }, cookie, 400);
+  await call(
+    "study/cards",
+    { ...own, studiedOn: today, dueOn: today },
+    cookie,
+    400,
+  );
+  const { result: earlier } = await call(
+    "study/cards",
+    { ...own, studiedOn: "2024-02-24" },
+    cookie,
+  );
+  assert.equal(earlier.due, "2024-03-02T03:00:00.000Z");
+  const studyPath = "study/cards/" + earlier.id;
+  await call(studyPath, { action: "study", revision: 0 }, admin, 404);
+  const studied = await Promise.all(
+    [1, 2].map(() =>
+      call(studyPath, { action: "study", revision: 0 }, cookie, 0),
+    ),
+  );
+  assert.deepEqual(studied.map((x) => x.status).sort(), [201, 409]);
+  const done = studied.find((x) => x.status === 201).result;
+  assert.equal(
+    done.due,
+    new Date(Date.parse(today + "T03:00:00Z") + 10 * 86400000).toISOString(),
+  );
+  assert.deepEqual(done.studiedDays, [today, "2024-02-24"]);
+  assert.deepEqual(done.recent, []);
+  assert.deepEqual(
+    (await agenda()).find((t) => t.id === earlier.id),
+    done,
+  );
   const { result: chosen } = await call(
     "study/cards",
     {

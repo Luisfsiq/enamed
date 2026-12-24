@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import type { Flashcard } from "@prisma/client";
 import {
+  activity,
   change,
   describe,
   newTopic,
@@ -12,7 +13,6 @@ import {
   settings,
   updateTopic,
 } from "../api/reviews";
-import { historySize } from "../api/review-queue";
 
 export class LocalError extends Error {
   constructor(
@@ -28,7 +28,7 @@ export class LocalError extends Error {
 export class LocalStore {
   private readonly db: DatabaseSync;
   private readonly id: string;
-  private readonly recentQuery: ReturnType<DatabaseSync["prepare"]>;
+  private readonly historyQuery: ReturnType<DatabaseSync["prepare"]>;
   private readonly match: ReturnType<typeof reviewIndex>;
 
   constructor(path: string) {
@@ -66,8 +66,8 @@ export class LocalStore {
         CREATE TABLE IF NOT EXISTS preferences (name TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;`);
       this.id = db.prepare("SELECT id FROM profile").get()!.id as string;
       this.match = reviewIndex(this.id);
-      this.recentQuery = db.prepare(
-        "SELECT grade,createdAt FROM ratings WHERE cardId=? ORDER BY createdAt DESC,id DESC LIMIT ?",
+      this.historyQuery = db.prepare(
+        "SELECT grade,rule,createdAt FROM ratings WHERE cardId=? ORDER BY createdAt DESC,id DESC",
       );
     } catch (err) {
       db.close();
@@ -110,10 +110,24 @@ export class LocalStore {
     if (!row) throw new LocalError(404, "Tema não encontrado.");
     return this.card(row);
   }
-  private recent(id: string) {
-    return this.recentQuery
-      .all(id, historySize)
-      .map((r) => ({ grade: Number(r.grade), at: Number(r.createdAt) }));
+  private history(id: string) {
+    return activity(
+      this.historyQuery.all(id).map((r) => ({
+        grade: Number(r.grade),
+        rule: String(r.rule),
+        createdAt: new Date(Number(r.createdAt)),
+      })),
+    );
+  }
+  private record(
+    id: string,
+    rating: { grade: number; interval: number; rule: string; createdAt: Date },
+  ) {
+    this.db
+      .prepare(
+        `INSERT INTO ratings(cardId,grade,interval,rule,createdAt) VALUES (?,?,?,?,?)`,
+      )
+      .run(id, rating.grade, rating.interval, rating.rule, +rating.createdAt);
   }
   list() {
     return this.db
@@ -124,17 +138,30 @@ export class LocalStore {
         return describe(
           card,
           this.match(card.front, card.id, card.deck),
-          this.recent(card.id),
+          this.history(card.id),
         );
       });
   }
   create(body: unknown) {
-    const { data, plan } = newTopic(body, this.match);
-    const id = randomUUID();
-    this.db
-      .prepare("INSERT INTO cards(id,front,back,deck,due) VALUES (?,?,?,?,?)")
-      .run(id, data.front, data.back, data.deck, +data.due);
-    return describe(this.find(id), plan);
+    const { data, plan, rating } = newTopic(body, this.match);
+    return this.write(() => {
+      const id = randomUUID();
+      this.db
+        .prepare(
+          "INSERT INTO cards(id,front,back,deck,due,interval,repetitions) VALUES (?,?,?,?,?,?,?)",
+        )
+        .run(
+          id,
+          data.front,
+          data.back,
+          data.deck,
+          +data.due,
+          data.interval,
+          data.repetitions,
+        );
+      if (rating) this.record(id, rating);
+      return describe(this.find(id), plan, this.history(id));
+    });
   }
   modify(id: string, body: unknown) {
     const cmd = change.parse(body);
@@ -145,7 +172,7 @@ export class LocalStore {
           409,
           "Este cartão foi alterado. Atualize a lista.",
         );
-      const result = updateTopic(card, cmd, this.match, this.recent(id));
+      const result = updateTopic(card, cmd, this.match, this.history(id));
       if (!result)
         throw new LocalError(409, "Este cartão ainda não está disponível.");
       const saved = { ...card, ...result.data, revision: card.revision + 1 };
@@ -166,21 +193,8 @@ export class LocalStore {
           saved.revision,
           id,
         );
-      const rating = result.rating;
-      if (rating)
-        this.db
-          .prepare(
-            `INSERT INTO ratings(cardId,grade,interval,rule,createdAt)
-        VALUES (?,?,?,?,?)`,
-          )
-          .run(
-            id,
-            rating.grade,
-            rating.interval,
-            rating.rule,
-            +rating.createdAt,
-          );
-      return describe(saved, result.plan, this.recent(id));
+      if (result.rating) this.record(id, result.rating);
+      return describe(saved, result.plan, this.history(id));
     });
   }
   program() {

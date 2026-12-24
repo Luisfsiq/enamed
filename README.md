@@ -4,7 +4,9 @@ Agenda de revisão espaçada para o ENAMED por Luís Felipe Romão Bernardo Siqu
 
 ## Aplicativo offline para Windows x64
 
-Baixe [MedTrilha-Setup-1.0.1-x64.exe](https://github.com/Luisfsiq/enamed/releases/download/v1.0.1/MedTrilha-Setup-1.0.1-x64.exe) ou receba o instalador diretamente. Instale e abra **MedTrilha**. A agenda funciona desde o primeiro acesso sem internet, e-mail, senha, convite ou servidor. O instalador inclui as aulas do cronograma e a matriz de prioridades para 2027.
+Baixe [MedTrilha-Setup-1.0.2-x64.exe](https://github.com/Luisfsiq/enamed/releases/download/v1.0.2/MedTrilha-Setup-1.0.2-x64.exe) ou receba o instalador diretamente. Instale e abra **MedTrilha**. A agenda funciona desde o primeiro acesso sem internet, e-mail, senha, convite ou servidor. O instalador inclui as aulas do cronograma e a matriz de prioridades para 2027.
+
+O aplicativo abre em tela cheia sem bordas. Use **F11** para alternar entre tela cheia e janela. Para fechar, clique no **X** do cabeçalho ou pressione **Alt+F4**.
 
 Cada conta do Windows tem uma agenda própria. Quem usa a mesma conta do Windows compartilha os dados. O banco fica em `%APPDATA%\MedTrilha\dados\medtrilha.db`. A agenda começa vazia e não sincroniza com o site. Para transferir o progresso ou fazer uma cópia de segurança, veja o [guia do aplicativo](docs/desktop.md).
 
@@ -18,9 +20,14 @@ Em **Hoje**, abra **Ver cronograma** ou **Cronograma e recorrência**. O Extensi
 
 Confira a distribuição semanal. Em **Usar cronograma**, a MedTrilha grava os temas na agenda da sua conta. **Redistribuir aulas** ajusta as datas dos temas originais ainda sem intervenções. Temas próprios, avaliados, editados ou pausados conservam os seus agendamentos.
 
-- Em **Hoje**, cadastre um tema ou comece pelo primeiro item da fila de revisões disponíveis. Ao adicionar um tema, selecione uma sugestão ou digite o nome. A agenda reconhece os temas da matriz de 2027, subtemas e títulos de aulas associados. Você pode alterar a data sugerida. Uma data escolhida no calendário ou em outro dia da Agenda tem prioridade. Use **Usar data sugerida** para voltar ao cálculo automático.
-- Em **Agenda**, selecione um dia para ver o que está previsto. Edite a data ou pause um tema quando precisar reorganizar a rotina.
-- Em **Calendário geral**, alterne entre mês e ano. As cores mostram quantos temas estão programados para cada data. Passe o mouse ou use as setas do teclado para consultar os temas. Clique, toque ou pressione Enter para fixar a prévia e abrir a data na Agenda ou adicionar um tema. Escape fecha a prévia. O calendário acompanha o próximo agendamento de cada tema ativo.
+### Registrar o que você estudou
+
+A partir da versão 1.0.2, a agenda mostra separadamente o dia em que você estudou e a data da próxima revisão.
+
+- **Tema novo** — Em **Adicionar tema**, mantenha **Já estudei este tema** marcado. Confira a data do estudo e o retorno sugerido. **Registrar estudo** salva os dois juntos. Você pode informar uma data passada.
+- **Tema existente** — Em **Hoje**, busque o nome na agenda ou localize o tema no dia previsto. **Estudei hoje** registra a atividade de hoje e substitui o vencimento pelo retorno sugerido, inclusive quando você antecipa ou atrasa o estudo. O botão mostra o intervalo e só pode ser usado uma vez por tema no mesmo dia.
+- **Planejamento** — Desmarque **Já estudei este tema** para agendar uma atividade sem registrar o estudo. Esse é o padrão ao escolher uma data futura. Aulas importadas também começam como pendentes.
+- **Histórico** — Em **Agenda** e **Calendário geral**, o símbolo ✓ indica que houve estudo naquele dia. As quantidades de pendências consideram apenas os próximos vencimentos. Editar a data do próximo retorno preserva os dias estudados.
 - Durante a revisão, tente explicar o tema de memória. Confira a nota que cadastrou, se houver, e indique como foi lembrar. A avaliação programa o retorno. Se você não lembrou, tente novamente em 10 minutos.
 
 ### Revisões para as provas de 2027
@@ -34,9 +41,9 @@ Em **Adicionar tema**, use **Escolher da matriz 2027** ou digite um título. Sã
 | A · Máxima | 3 | 7 dias | 7, 10 e até 14 dias |
 | B · Alta | 2 | 15 dias | 15, 22 e até 30 dias |
 | C · Moderada | 1 | 30 dias | 30, 45 e até 60 dias |
-| Fora da matriz | 1 na fila | Hoje ou data escolhida | Ciclo padrão de 1, 3, 7 e 14 dias, seguido de intervalos adaptativos |
+| Fora da matriz | 1 na fila | 1 dia | Ciclo padrão de 1, 3, 7 e 14 dias, seguido de intervalos adaptativos |
 
-A primeira data conta a partir de hoje no horário de Brasília. As aulas importadas mantêm a primeira data do cronograma. Datas já gravadas, inclusive as escolhidas manualmente, ficam preservadas até uma nova avaliação ou edição. Cada retorno conta a partir da revisão realizada.
+Os intervalos contam a partir do dia do estudo no fuso de Brasília. Por exemplo, estudar Dengue em 24/12 agenda a revisão para 31/12. Ao registrar o próximo estudo em 02/01 com a sugestão de 10 dias, o retorno passa para 12/01. O registro rápido usa o intervalo de “Lembrei” e não entra no cálculo de acertos ou erros. Só as avaliações explícitas contam para esse cálculo.
 
 O documento define as frequências-base e deixa a progressão em aberto. Nos temas da matriz, **Foi fácil** pode adiantar uma etapa, **Com dificuldade** reduz o intervalo e **Não lembrei** agenda nova tentativa em dez minutos. Depois de um erro recente, **Lembrei** programa um reforço em 4 dias para A ou 7 dias para B e C. Se o erro se repetir, esse reforço cai para 2 dias. Acertos seguintes recuperam o intervalo gradualmente.
 

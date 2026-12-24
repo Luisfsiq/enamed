@@ -7,7 +7,7 @@ import { Credit } from "./credit";
   imports: [...ui, Credit],
   styleUrl: "study-shell.css",
   template: `
-    <header>
+    <header [class.desktop]="api.offline">
       <div class="top">
         <div class="signature">
           <a class="brand" [routerLink]="adminLinks() ? '/admin' : '/app'"
@@ -34,6 +34,13 @@ import { Credit } from "./credit";
         @if (api.offline) {
           <span class="local" title="Agenda salva neste computador">
             <i-lucide name="monitor" [size]="17" /> <span>Perfil local</span>
+            <button
+              aria-label="Fechar MedTrilha"
+              title="Fechar MedTrilha (Alt+F4)"
+              (click)="closeDesktop()"
+            >
+              <i-lucide name="x" [size]="18" />
+            </button>
           </span>
         } @else {
           <div
@@ -83,6 +90,9 @@ export class StudyShell {
     ["/app/calendario", "layout-grid", "Calendário geral"],
   ];
   open = signal(false);
+  closeDesktop() {
+    window.close();
+  }
   onBlur(event: FocusEvent) {
     if (
       !(event.currentTarget as HTMLElement).contains(

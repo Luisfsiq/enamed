@@ -19,7 +19,7 @@ function adaptiveDays(
 ) {
   const { errors } = performance(recent, +now);
   const [base, middle, maximum] = plan.returns;
-  if (errors && recent[0]?.grade === 0) {
+  if (interval === 0 && errors && recent[0]?.grade === 0) {
     const recovery = errors > 1 ? 2 : Math.min(7, Math.ceil(base / 2));
     return grade === 1 ? Math.floor(recovery / 2) : recovery;
   }

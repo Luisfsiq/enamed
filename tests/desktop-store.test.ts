@@ -151,3 +151,38 @@ test("banco v1 mantém avaliações e data ao receber as preferências da fila",
     check.close();
   }
 });
+
+test("estudo rápido salva o dia real, aplica o intervalo sugerido e não inventa um acerto", (t) => {
+  const store = new LocalStore(":memory:");
+  t.after(() => store.close());
+  const today = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Sao_Paulo",
+  }).format(new Date());
+  const midnight = Date.parse(today + "T03:00:00Z");
+  const data = { deck: "Cirurgia", front: "Queimaduras" };
+  const past = store.create({ ...data, studiedOn: "2024-12-24" });
+  assert.equal(past.due.toISOString(), "2025-01-23T03:00:00.000Z");
+  const done = store.modify(past.id, { action: "study", revision: 0 });
+  assert.deepEqual(done.studiedDays, [today, "2024-12-24"]);
+  assert.deepEqual(done.recent, []);
+  assert.equal(done.interval, past.intervals[2]);
+  assert.equal(+done.due, midnight + 45 * 86400000);
+  assert.throws(
+    () => store.modify(done.id, { action: "study", revision: 1 }),
+    /disponível/,
+  );
+  const future = store.create({ ...data, dueOn: "2099-12-01" });
+  assert.deepEqual(future.studiedDays, []);
+  const paused = store.modify(future.id, { action: "pause", revision: 0 });
+  assert.throws(
+    () => store.modify(paused.id, { action: "study", revision: 1 }),
+    /disponível/,
+  );
+  store.modify(paused.id, { action: "resume", revision: 1 });
+  const early = store.modify(future.id, { action: "study", revision: 2 });
+  assert.equal(+early.due, midnight + 30 * 86400000);
+  const custom = store.create({ deck: "Geral", front: "Tema livre" });
+  assert.equal(+custom.due, midnight + 86400000);
+  assert.deepEqual(custom.studiedDays, [today]);
+  assert.equal(store.list().length, 3);
+});

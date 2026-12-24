@@ -11,6 +11,8 @@ export interface Topic {
   revision: number;
   intervals: number[];
   recent: Recall[];
+  studiedDays: string[];
+  lastStudy: number | null;
   plan?: ReviewPlan;
 }
 

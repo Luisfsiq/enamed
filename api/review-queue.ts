@@ -29,6 +29,7 @@ interface Item {
   due: string;
   suspended: boolean;
   recent: Recall[];
+  lastStudy?: number | null;
   plan?: ReviewPlan;
 }
 
@@ -65,7 +66,8 @@ export function recommendation(
   const { weights, exam } = settings;
   const { recent, plan } = item;
   const { errors, successes, deficit } = performance(recent, now);
-  const elapsed = recent.length ? Math.max(0, (now - recent[0].at) / day) : 0;
+  const last = item.lastStudy ?? recent[0]?.at;
+  const elapsed = last ? Math.max(0, (now - last) / day) : 0;
   const late = Math.max(0, (now - Date.parse(item.due)) / day);
   // Days overdue keep accruing so a low priority item cannot starve.
   const time = Math.min(2, elapsed / (plan?.first ?? 7)) + late / 7;
@@ -85,7 +87,9 @@ export function recommendation(
       : "Ciclo padrão",
     recent.length
       ? successes + " de " + recent.length + " sem dificuldade"
-      : "Primeira revisão",
+      : last
+        ? "Sem avaliação de memória"
+        : "Primeiro estudo",
   ];
   if (errors)
     reasons.push(errors === 1 ? "1 erro recente" : errors + " erros recentes");
@@ -116,7 +120,9 @@ export function reviewQueue<T extends Item>(
   const ready = [];
   for (const item of items) {
     const area = areaOf(item);
-    const done = item.recent.filter((r) => r.at >= midnight).length;
+    const done =
+      item.recent.filter((r) => r.at >= midnight).length ||
+      Number((item.lastStudy ?? 0) >= midnight);
     counts.set(area, (counts.get(area) ?? 0) + done);
     if (!item.suspended && Date.parse(item.due) <= now)
       ready.push({

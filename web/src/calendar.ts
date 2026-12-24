@@ -35,6 +35,7 @@ const twoDigits = (value: number) => String(value).padStart(2, "0");
 })
 export class Calendar {
   days = input.required<Map<string, Topic[]>>();
+  studied = input.required<Map<string, Topic[]>>();
   today = input.required<string>();
   cursor = model.required<string>();
   annual = input.required<boolean>();
@@ -70,6 +71,7 @@ export class Calendar {
           day,
           num,
           total,
+          done: this.studied().get(day)?.length ?? 0,
           label: fullDate(day),
           level: total === 0 ? 0 : total <= 2 ? 1 : total <= 4 ? 2 : 3,
         };
@@ -81,6 +83,7 @@ export class Calendar {
     });
   });
   items = computed(() => this.days().get(this.peek()) ?? []);
+  completed = computed(() => this.studied().get(this.peek()) ?? []);
 
   move(n: number) {
     this.hide();

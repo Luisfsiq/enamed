@@ -57,7 +57,10 @@
                   entry.label +
                   ', ' +
                   entry.total +
-                  (entry.total === 1 ? ' tema' : ' temas')
+                  (entry.total === 1 ? ' tema' : ' temas') +
+                  ', ' +
+                  entry.done +
+                  ' estudados'
                 "
                 [tabIndex]="entry.day === month.active ? 0 : -1"
                 (pointermove)="preview($event, entry.day)"
@@ -68,6 +71,9 @@
                 (keydown)="key($event, entry.day)"
               >
                 <strong>{{ entry.num }}</strong>
+                @if (entry.done) {
+                  <i-lucide class="done-mark" name="check" [size]="13" />
+                }
                 @if (entry.total && !annual()) {
                   <span class="load">
                     <span class="leds" aria-hidden="true"
@@ -86,7 +92,8 @@
     }
   </div>
   <footer>
-    <span><i></i>Livre</span>
+    <span><i></i>Sem pendências</span>
+    <span><i-lucide name="check" [size]="14" />Estudado</span>
     <span data-level="1"><i></i>1–2 temas</span>
     <span data-level="2"><i></i>3–4 temas</span>
     <span data-level="3"><i></i>5+ temas</span>
@@ -107,7 +114,10 @@
   <div class="row dialog-head">
     <div>
       <small>{{
-        items().length === 1 ? "1 TEMA" : items().length + " TEMAS"
+        items().length +
+          (items().length === 1 ? " PENDENTE · " : " PENDENTES · ") +
+          completed().length +
+          (completed().length === 1 ? " ESTUDADO" : " ESTUDADOS")
       }}</small>
       <h3 id="day-title">{{ peek() ? fullDate(peek()) : "" }}</h3>
     </div>
@@ -127,7 +137,20 @@
         </p>
       </div>
     } @empty {
-      <p>Nenhum tema programado para este dia.</p>
+      @if (!completed().length) {
+        <p>Nenhum tema programado para este dia.</p>
+      }
+    }
+    @for (topic of completed(); track topic.id) {
+      <div class="item">
+        <strong>{{ topic.front }}</strong>
+        <p class="studied">
+          ✓ Estudado
+          @if (!topic.suspended) {
+            · Próxima revisão em {{ topic.due | date: "dd/MM/yyyy" : "-0300" }}
+          }
+        </p>
+      </div>
     }
   </div>
   <div class="dialog-actions">
