@@ -1,0 +1,146 @@
+<section
+  class="box board"
+  [class.year]="annual()"
+  aria-label="Calendário de revisões"
+  (window:scroll)="reposition()"
+  (window:resize)="reposition()"
+  (document:keydown.escape)="dismissPreview()"
+>
+  <div class="row tools">
+    <h2 aria-live="polite">
+      @if (!annual()) {
+        {{ monthName(cursor()) }}
+      }
+      <span>{{ cursor().slice(0, 4) }}</span>
+    </h2>
+    <div class="inline">
+      <button class="now" (click)="hide(); cursor.set(today())">Hoje</button>
+      <button
+        class="step"
+        [attr.aria-label]="annual() ? 'Ano anterior' : 'Mês anterior'"
+        (click)="move(-1)"
+      >
+        <i-lucide name="chevron-left" />
+      </button>
+      <button
+        class="step"
+        [attr.aria-label]="annual() ? 'Próximo ano' : 'Próximo mês'"
+        (click)="move(1)"
+      >
+        <i-lucide name="chevron-right" />
+      </button>
+    </div>
+  </div>
+  <div class="months">
+    @for (month of months(); track month.start) {
+      <div class="month">
+        @if (annual()) {
+          <button class="month-link row" (click)="zoom.emit(month.start)">
+            {{ monthName(month.start) }}
+            <i-lucide name="arrow-up-right" [size]="16" />
+          </button>
+        }
+        <div class="cubes">
+          @for (name of names; track name) {
+            <span class="dow">{{ name }}</span>
+          }
+          @for (entry of month.entries; track $index) {
+            @if (entry) {
+              <button
+                class="cube"
+                [attr.data-date]="entry.day"
+                [attr.data-level]="entry.level"
+                [attr.aria-current]="entry.day === today() ? 'date' : null"
+                [attr.aria-expanded]="peek() === entry.day"
+                aria-haspopup="dialog"
+                [attr.aria-label]="
+                  entry.label +
+                  ', ' +
+                  entry.total +
+                  (entry.total === 1 ? ' tema' : ' temas')
+                "
+                [tabIndex]="entry.day === month.active ? 0 : -1"
+                (pointermove)="preview($event, entry.day)"
+                (pointerleave)="leave()"
+                (focus)="preview($event, entry.day)"
+                (blur)="leave()"
+                (click)="pin($event, entry.day)"
+                (keydown)="key($event, entry.day)"
+              >
+                <strong>{{ entry.num }}</strong>
+                @if (entry.total && !annual()) {
+                  <span class="load">
+                    <span class="leds" aria-hidden="true"
+                      ><i></i><i></i><i></i
+                    ></span>
+                    <span>{{ entry.total }}</span>
+                  </span>
+                }
+              </button>
+            } @else {
+              <span></span>
+            }
+          }
+        </div>
+      </div>
+    }
+  </div>
+  <footer>
+    <span><i></i>Livre</span>
+    <span data-level="1"><i></i>1–2 temas</span>
+    <span data-level="2"><i></i>3–4 temas</span>
+    <span data-level="3"><i></i>5+ temas</span>
+  </footer>
+</section>
+
+<dialog
+  #panel
+  [class.visible]="peek()"
+  aria-labelledby="day-title"
+  (cancel)="$event.preventDefault(); hide()"
+  (click)="outside($event)"
+  (pointerenter)="keep()"
+  (pointerleave)="leave()"
+  (focusin)="keep()"
+  (focusout)="leave()"
+>
+  <div class="row dialog-head">
+    <div>
+      <small>{{
+        items().length === 1 ? "1 TEMA" : items().length + " TEMAS"
+      }}</small>
+      <h3 id="day-title">{{ peek() ? fullDate(peek()) : "" }}</h3>
+    </div>
+    <button class="step" aria-label="Fechar dia" (click)="hide()">
+      <i-lucide name="x" [size]="17" />
+    </button>
+  </div>
+  <div class="themes">
+    @for (topic of items(); track topic.id) {
+      <div class="item">
+        <strong>{{ topic.front }}</strong>
+        <p>
+          {{ topic.deck }}
+          @if (peek() < today()) {
+            · Atrasado
+          }
+        </p>
+      </div>
+    } @empty {
+      <p>Nenhum tema programado para este dia.</p>
+    }
+  </div>
+  <div class="dialog-actions">
+    <button (click)="choose(false)">
+      Abrir na agenda <i-lucide name="arrow-right" [size]="16" />
+    </button>
+    <button
+      class="step"
+      aria-label="Adicionar tema neste dia"
+      title="Adicionar tema neste dia"
+      (click)="choose(true)"
+    >
+      <i-lucide name="plus" />
+    </button>
+  </div>
+</dialog>

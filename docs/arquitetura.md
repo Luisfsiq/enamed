@@ -1,5 +1,13 @@
 # Arquitetura e operação
 
+## Agenda ativa
+
+A área do estudante tem as telas **Hoje** e **Agenda**. O navegador consulta `GET /api/study/cards` para listar os temas pessoais. `POST /api/study/cards` cria um tema com data inicial opcional. `POST /api/study/cards/:id` registra uma avaliação ou edita, pausa e retoma o tema. As alterações exigem o número de revisão atual do registro para detectar gravações concorrentes.
+
+Os temas reaproveitam os registros de `Flashcard`. A frente guarda o tema, o verso guarda uma nota opcional e `due` define o vencimento. A agenda agrupa os vencimentos por data no fuso de Brasília. `Rating` registra cada avaliação e o intervalo calculado na mesma transação que atualiza o vencimento.
+
+As seções sobre questões, simulados, aulas e tutor documentam os módulos anteriores. Esses módulos estão fora das rotas ativas.
+
 ## Dados
 
 ```mermaid
@@ -48,14 +56,16 @@ Em uma tentativa, a API bloqueia a linha da sessão ao responder ou finalizar. O
 
 O fechamento de cada sessão atualiza `Review` por aluno e questão, na mesma transação da tentativa. A coluna `resolved` indica se o último erro foi corrigido. O vencimento governa a fila mesmo se o erro foi resolvido. A migração 0007 preserva as pendências antigas e atribui um intervalo inicial de um dia ao último acerto registrado, sem inventar avaliações anteriores.
 
-| Avaliação do cartão | Questão | Primeiro intervalo | Segundo intervalo |
-|---|---|---|---|
-| Errei | Erro | 10 min | Reinicia |
-| Difícil | Acerto com chute ou bandeira | 1 dia | 3 dias |
-| Bom | Acerto incerto ou sem confiança registrada | 1 dia | 6 dias |
-| Fácil | Acerto seguro | 3 dias | 9 dias |
+| Avaliação do cartão | Questão | Intervalos iniciais |
+|---|---|---|
+| Errei | Erro | 10 min e reinício do ciclo |
+| Difícil | Acerto com chute ou bandeira | 1, 2, 4 e 8 dias |
+| Bom | Acerto incerto ou sem confiança registrada | 1, 3, 7 e 14 dias |
+| Fácil | Acerto seguro | 1, 4, 9 e 21 dias |
 
-Os intervalos seguintes crescem conforme a avaliação e a facilidade adaptada de SM-2 em `api/scheduling.ts`. A regra dos cartões é registrada como `sm2-v2`. Um acerto antecipado não alonga o intervalo. Questões omitidas não são reagendadas. O campo `Answer.nextDue` registra o vencimento ao encerrar a sessão. `Answer.wasDue` identifica questões que estavam disponíveis para revisão no início da sessão e foram respondidas.
+Os intervalos seguintes crescem conforme a avaliação e a facilidade adaptada de SM-2 em `api/scheduling.ts`. Novas avaliações de cartões usam `retrieval-v1`. Um acerto antecipado mantém o intervalo já marcado. Questões omitidas conservam a data anterior. O campo `Answer.nextDue` registra o vencimento ao encerrar a sessão. `Answer.wasDue` identifica questões que estavam disponíveis para revisão no início da sessão e foram respondidas.
+
+A migração 0008 acrescenta à resposta a causa do erro, uma nota opcional e a referência ao cartão gerado. A gravação usa o bloqueio da tentativa para impedir cartões duplicados em reenvios. Em desempenho, o indicador de acerto de retorno considera a primeira resposta disponível para revisão após o erro e ignora os treinos antecipados.
 
 O filtro `status=due` seleciona apenas revisões disponíveis. O modo `review` usa correção imediata e prioriza o vencimento mais antigo. A agenda diária reúne questões válidas e cartões ativos no fuso de Brasília. A meta dinâmica é a soma das revisões já feitas no dia, das disponíveis e das que ainda vencem hoje. Um item que precisa voltar no mesmo dia gera nova atividade. O indicador de acerto nas revisões usa apenas questões com `wasDue`.
 

@@ -2,7 +2,14 @@
   <p role="status">Carregando…</p>
 } @else {
   @if (notice()) {
-    <div class="info" role="status">{{ notice() }}</div>
+    <div class="info row" role="status">
+      {{ notice() }}
+      @if (createdCard() && page().startsWith("/app/aulas/")) {
+        <a [routerLink]="['/app/revisoes/cartoes', createdCard()]"
+          >Testar de memória agora →</a
+        >
+      }
+    </div>
   }
   @if (editing) {
     <form class="box" ngNativeValidate (ngSubmit)="save()">
@@ -18,17 +25,17 @@
           required
       /></label>
       <label
-        >Frente<textarea
+        >Pergunta<textarea
           name="front"
+          placeholder="Faça uma pergunta que tenha uma resposta curta"
           [(ngModel)]="form.front"
           required
           minlength="2"
           maxlength="800"
-          placeholder="O que quero lembrar?"
         ></textarea>
       </label>
       <label
-        >Verso<textarea
+        >Resposta<textarea
           name="back"
           [(ngModel)]="form.back"
           required
@@ -174,6 +181,14 @@
     } @else {
       <p>Aula indisponível.</p>
     }
+  } @else if (reviewCardId()) {
+    @if (reviewCard(); as card) {
+      <ng-container
+        *ngTemplateOutlet="recallCard; context: { $implicit: card }"
+      />
+    } @else if (!notice()) {
+      <p class="info">Este cartão não está disponível para revisão agora.</p>
+    }
   } @else if (page() === "/app/flashcards") {
     <div class="row">
       <div>
@@ -196,30 +211,9 @@
     </select>
     @if (!editing) {
       @if (due()[0]; as c) {
-        <section class="box stack study-card">
-          <small>{{ c.deck }} · RECORDAÇÃO ATIVA</small>
-          <h2>{{ c.front }}</h2>
-          @if (!reveal) {
-            <button class="secondary" (click)="reveal = true">
-              Mostrar resposta
-            </button>
-          } @else {
-            <p class="text">{{ c.back }}</p>
-            <small>Como foi lembrar? Escolha quando o cartão volta.</small>
-            <div class="grades">
-              @for (label of grades; track label) {
-                <button
-                  class="secondary"
-                  [attr.aria-label]="label"
-                  [disabled]="api.busy()"
-                  (click)="update(c, 'rate', $index)"
-                >
-                  {{ label }} <small>{{ delay(c.intervals[$index]) }}</small>
-                </button>
-              }
-            </div>
-          }
-        </section>
+        <ng-container
+          *ngTemplateOutlet="recallCard; context: { $implicit: c }"
+        />
       } @else {
         <div class="box stack">
           <h3>
@@ -308,8 +302,10 @@
           !selected()
             ? "Nenhuma aula disponível."
             : thread().enabled && selected()?.status === "PUBLISHED"
-              ? "IA habilitada. O trecho revisado será enviado à OpenAI."
-              : "Modo local. A consulta usa trechos e perguntas de estudo sem IA generativa."
+              ? "IA habilitada. O trecho revisado será
+    enviado à OpenAI."
+              : "Modo local. A consulta usa trechos e perguntas de
+    estudo sem IA generativa."
         }}
       </p>
       <button class="primary" [disabled]="api.busy() || !selected()">
@@ -330,9 +326,11 @@
           >{{ labels[r.mode] }} ·
           {{
             r.provider === "openai"
-              ? "Gerado por IA · confira a fonte"
+              ? "Gerado por IA ·
+    confira a fonte"
               : r.provider === "fallback"
-                ? "IA indisponível · resposta local"
+                ? "IA indisponível · resposta
+    local"
                 : "Resposta local"
           }}</small
         >
@@ -354,3 +352,31 @@
     }
   }
 }
+
+<ng-template #recallCard let-card>
+  <section class="box stack study-card">
+    <small>{{ card.deck }}</small>
+    <h2>{{ card.front }}</h2>
+    @if (!reveal) {
+      <p>Tente responder de memória antes de conferir.</p>
+      <button class="secondary" (click)="reveal = true">
+        Mostrar resposta
+      </button>
+    } @else {
+      <p class="text">{{ card.back }}</p>
+      <small>Como foi lembrar?</small>
+      <div class="grades">
+        @for (label of grades; track label) {
+          <button
+            class="secondary"
+            [attr.aria-label]="label"
+            [disabled]="api.busy()"
+            (click)="update(card, 'rate', $index)"
+          >
+            {{ label }} <small>{{ delay(card.intervals[$index]) }}</small>
+          </button>
+        }
+      </div>
+    }
+  </section>
+</ng-template>

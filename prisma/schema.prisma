@@ -191,6 +191,7 @@ model Flashcard {
   repetitions Int      @default(0)
   revision    Int      @default(0)
   history     Rating[]
+  errorAnswers Answer[]
 
   @@index([userId, suspended, due])
 }
@@ -260,10 +261,15 @@ model Answer {
   flagged    Boolean  @default(false)
   nextDue    DateTime?
   wasDue     Boolean  @default(false)
+  errorReason String?
+  errorNote   String?
+  errorCardId String? @db.Uuid
+  errorCard   Flashcard? @relation(fields: [errorCardId], references: [id], onDelete: SetNull)
   updatedAt  DateTime @updatedAt
 
   @@id([attemptId, questionId])
   @@unique([attemptId, position])
+  @@index([errorCardId])
 }
 
 model Review {

@@ -1,6 +1,6 @@
 import "reflect-metadata";
-import { Library, Editorial } from "./library";
-import { Tutor } from "./tutor";
+import { Planner } from "./library";
+import { StudyProgram } from "./course";
 import { checkProvider } from "./supabase";
 import {
   Module,
@@ -18,7 +18,6 @@ import { ZodError } from "zod";
 import { resolve } from "node:path";
 import { existsSync } from "node:fs";
 import { Accounts, Administration } from "./accounts";
-import { Study, expire } from "./study";
 import { origin, local, production } from "./core";
 const preview = require.main === module && process.argv.includes("--preview");
 @Catch()
@@ -49,7 +48,7 @@ class Errors implements ExceptionFilter {
   }
 }
 @Module({
-  controllers: [Accounts, Administration, Study, Library, Editorial, Tutor],
+  controllers: [Accounts, Administration, Planner, StudyProgram],
 })
 class App {}
 export async function bootstrap() {
@@ -84,15 +83,6 @@ export async function bootstrap() {
       message: { message: "Muitas tentativas. Aguarde 10 minutos." },
     }),
   );
-  app.use(
-    "/api/study/tutor",
-    rateLimit({
-      windowMs: 600000,
-      limit: 15,
-      skip: (req) => req.method === "GET",
-      message: { message: "Aguarde 10 minutos para retomar as consultas." },
-    }),
-  );
   const root = resolve("dist/web/browser");
   if (existsSync(root)) {
     app.use(serve(root, { index: false }));
@@ -108,11 +98,6 @@ export async function bootstrap() {
     Number(process.env.PORT || 3100),
     local || preview ? "127.0.0.1" : "0.0.0.0",
   );
-  const timer = setInterval(
-    () => expire().catch(() => console.error("Falha ao encerrar simulados")),
-    30000,
-  );
-  timer.unref();
   console.log("MedTrilha disponível · " + origin);
   return app;
 }

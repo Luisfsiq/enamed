@@ -1,3 +1,10 @@
+const earlyIntervals = [
+  [1, 1, 1],
+  [2, 3, 4],
+  [4, 7, 9],
+  [8, 14, 21],
+];
+
 export function schedule(
   card: { interval: number; ease: number; repetitions: number },
   grade: number,
@@ -13,20 +20,17 @@ export function schedule(
   const interval =
     repetitions === 0
       ? 0
-      : repetitions === 1
-        ? [0, 1, 1, 3][grade]
-        : repetitions === 2
-          ? [0, 3, 6, 9][grade]
-          : Math.min(
-              3650,
-              Math.max(
-                card.interval + 1,
-                Math.round(
-                  card.interval *
-                    (grade === 1 ? 1.3 : grade === 3 ? ease * 1.2 : ease),
-                ),
+      : Math.min(
+          3650,
+          Math.max(
+            card.interval + 1,
+            earlyIntervals[repetitions - 1]?.[grade - 1] ??
+              Math.round(
+                card.interval *
+                  (grade === 1 ? 1.3 : grade === 3 ? ease * 1.2 : ease),
               ),
-            );
+          ),
+        );
   return {
     ease,
     interval,

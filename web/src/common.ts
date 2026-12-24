@@ -90,12 +90,10 @@ export class Api {
     });
   }
 }
-export const authGuard: CanActivateFn = async (_, state) => {
+export const authGuard: CanActivateFn = async () => {
   const api = inject(Api);
   try {
-    const u = await api.me();
-    if (state.url.startsWith("/app") && !u.profile)
-      return api.router.parseUrl("/onboarding");
+    await api.me();
     return true;
   } catch {
     return api.router.parseUrl("/entrar");

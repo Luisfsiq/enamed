@@ -4,20 +4,6 @@ import { readFileSync, readdirSync, existsSync, unlinkSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import pg from "pg";
 import { TOTP } from "otpauth";
-export const officialExample = {
-  area: "Pediatria",
-  topic: "Teste",
-  prompt: "Exemplo sintético de questão de prova",
-  options: ["A", "B", "C", "D"],
-  correct: 0,
-  exam: "ENAMED 2025",
-  number1: 1,
-  number2: 51,
-  source:
-    "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enamed/provas-e-gabaritos",
-  explanation: "Questão apenas para teste.",
-};
-
 export async function fixture(t, port) {
   const origin = "http://127.0.0.1:" + port;
   const url = new URL(process.env.DATABASE_URL);

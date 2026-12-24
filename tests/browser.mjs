@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chromium, expect } from "@playwright/test";
-import { fixture, officialExample } from "./fixture.mjs";
+import { fixture } from "./fixture.mjs";
 test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
   const { origin, owner, otp, secret, code, db } = await fixture(t, 3272);
   const browser = await chromium.launch({
@@ -9,6 +9,7 @@ test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
     headless: true,
   });
   const context = await browser.newContext({
+    hasTouch: true,
     viewport: { width: 1440, height: 900 },
     permissions: ["clipboard-read", "clipboard-write"],
   });
@@ -22,7 +23,11 @@ test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
   const field = (name) => page.locator('[formcontrolname="' + name + '"]');
   const shot = async (name) => {
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: ".local/" + name + ".png", fullPage: true });
+    await page.screenshot({
+      path: ".local/" + name + ".png",
+      fullPage: true,
+      animations: "disabled",
+    });
     assert.ok(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -51,39 +56,79 @@ test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
     await page.reload();
     await expect(page.getByText("Sem vínculo", { exact: false })).toBeVisible();
     assert.ok(!(await page.locator("body").innerText()).includes(token));
+    const adminTab = (name) =>
+      page
+        .getByRole("navigation", { name: "Administração" })
+        .getByRole("link", { name, exact: true });
+    await button("Gerar token").click();
+    await page
+      .getByLabel("E-mail vinculado (opcional)")
+      .fill("bruna@example.test");
+    await page.getByLabel("Observação interna").fill("Turma de revisão");
+    await button("Gerar convite de uso único").click();
+    await button("Fechar").click();
+    await page
+      .locator(".record")
+      .filter({ hasText: "bruna@example.test" })
+      .getByRole("button", { name: "Revogar" })
+      .click();
+    await expect(page.getByRole("dialog")).toContainText("bruna@example.test");
+    await button("Cancelar").click();
+    await expect(page.locator(".record .danger")).toHaveCount(2);
+    await page
+      .locator(".record")
+      .filter({ hasText: "bruna@example.test" })
+      .getByRole("button", { name: "Revogar" })
+      .click();
+    await button("Revogar convite").click();
+    await expect(page.locator(".record .danger")).toHaveCount(1);
     await shot("panel");
-    await page.goto(origin + "/admin/conteudo");
-    await expect(page.locator("summary")).toHaveCount(7);
-    await page.locator("summary").first().click();
-    await expect(button("Registrar revisão")).toBeVisible();
-    await shot("editorial");
-    await db.question.create({
-      data: {
-        area: "Pediatria",
-        topic: "Teste de importação",
-        prompt: "Exemplo",
-        options: ["A", "B", "C", "D"],
-        correct: null,
-        keyStatus: "PENDING",
-        exam: "Prova de teste",
-        number1: 9,
-        explanation: "Sem gabarito",
-        source: "https://example.org/prova",
-      },
+    await page.locator('.stat[data-tone="REVOKED"]').click();
+    await expect(page.getByLabel("Status", { exact: true })).toHaveValue(
+      "REVOKED",
+    );
+    await expect(page.locator(".record")).toHaveCount(1);
+    await db.user.create({
+      data: { name: "Bia Silva", email: "bia@example.test", verified: true },
     });
-    await page.reload();
-    await page
-      .getByLabel("Prova", { exact: true })
-      .selectOption("Prova de teste");
-    await page.getByLabel("Área de estudo").selectOption("Pediatria");
-    await page
-      .getByLabel("Gabarito", { exact: true })
-      .first()
-      .selectOption("PENDING");
-    await expect(page.locator("summary")).toHaveCount(1);
-    await page.locator("summary").click();
-    await expect(page.getByText(/publicação está bloqueada/)).toBeVisible();
-    await expect(button("Registrar revisão")).toHaveCount(0);
+    await adminTab("Visão geral").click();
+    await expect(page.getByText(/2 contas cadastradas/)).toBeVisible();
+    await shot("admin-overview");
+    await page.locator('.stat[data-tone="AVAILABLE"]').click();
+    await expect(page.getByText("Sem vínculo")).toBeVisible();
+    await page.getByLabel("Status", { exact: true }).selectOption("");
+    await page.setViewportSize({ width: 360, height: 800 });
+    await shot("admin-mobile");
+    await button("Gerar token").click();
+    await expect(button("Gerar convite de uso único")).toBeInViewport({
+      ratio: 1,
+    });
+    await shot("admin-new");
+    await button("Cancelar").click();
+    await adminTab("Usuários").click();
+    await expect(button("Bloquear")).toBeVisible();
+    await shot("admin-users");
+    await page.getByLabel("Buscar usuário").fill("bia");
+    await expect(page.locator(".record")).toHaveCount(1);
+    await button("Bloquear").click();
+    await expect(page.getByRole("dialog")).toContainText("bia@example.test");
+    await shot("admin-block");
+    await button("Bloquear conta").click();
+    await button("Reativar").click();
+    await button("Reativar conta").click();
+    await expect(button("Bloquear")).toBeVisible();
+    await adminTab("Auditoria").click();
+    await expect(page.getByText("Conta reativada")).toBeVisible();
+    await shot("admin-audit");
+    await page.getByLabel("Buscar evento").fill("revogado");
+    await expect(page.locator(".event")).toHaveCount(1);
+    await button("Minha conta").click();
+    await page.getByRole("link", { name: "Espaço de estudo" }).click();
+    await expect(page).toHaveURL(origin + "/app");
+    await button("Minha conta").click();
+    await page.getByRole("link", { name: "Administração" }).click();
+    await expect(page).toHaveURL(origin + "/admin/convites");
+    await button("Minha conta").click();
     await button("Sair da conta").click();
     await expect(button("Entrar")).toBeVisible();
     await page.setViewportSize({ width: 768, height: 1024 });
@@ -106,123 +151,202 @@ test("proprietário, convite e jornada do estudante em 360 px", async (t) => {
     await expect(button("Entrar")).toBeVisible();
     await field("password").fill(secret);
     await button("Entrar").click();
-    await page.locator('input[name="batch"]').fill("5");
-    await button("Gerar plano de 7 dias").click();
-    await expect(page.getByText("Comece sua primeira revisão")).toBeVisible();
-    await expect(page.getByText("Blocos de 5")).toBeVisible();
-    await shot("today-first");
-    await page.goto(origin + "/app/plano");
-    await expect(page.getByText("Agenda de estudos")).toBeVisible();
-    await shot("plan");
-    const official = await db.question.create({ data: officialExample });
-    await db.question.update({
-      where: { id: official.id },
-      data: { status: "PUBLISHED", inepOfficial: true },
-    });
-    await page.getByRole("link", { name: "Questões" }).last().click();
-    await page.locator('select[name="catalog"]').selectOption("inep");
-    await expect(page.getByText("1 questão(ões) disponíveis.")).toBeVisible();
-    await button("Iniciar treino").click();
-    await page.locator(".option").first().waitFor();
-    await expect(
-      page.getByText(/Inep · sem revisão adicional da MedTrilha/),
-    ).toBeVisible();
-    await page.keyboard.press("a");
-    await button("Confirmar resposta").click();
-    await expect(page.getByText(/Gabarito/)).toBeVisible();
-    await shot("question");
-    await button("Encerrar sessão").click();
-    await expect(page.getByText("Acertos / total")).toBeVisible();
-    await page.reload();
-    await expect(page.getByText("Acertos / total")).toBeVisible();
-    await expect(page.getByText(/Revisão agendada ao encerrar/)).toBeVisible();
-    await db.review.updateMany({
-      where: { userId: user.id },
-      data: { due: new Date(Date.now() - 86400000) },
-    });
-    await page.goto(origin + "/admin/convites");
     await expect(page).toHaveURL(origin + "/app");
-    await expect(page.getByText("Questões respondidas")).toBeVisible();
-    await expect(button("Revisar 1 questão")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Revisão de hoje" }),
+    ).toBeVisible();
+    await expect(page.locator(".study-nav a")).toHaveText([
+      "Hoje",
+      "Agenda",
+      "Calendário geral",
+    ]);
+    await expect(page.getByRole("link", { name: "Questões" })).toHaveCount(0);
+    await page.goto(origin + "/app/questoes");
+    await expect(page).toHaveURL(origin + "/app");
+    await shot("today-first");
+    await button("Ver cronograma").click();
+    await expect(
+      page.getByText("Trauma: Vias Aéreas", { exact: true }),
+    ).toBeVisible();
+    await page.getByText("Recorrência por área · 2025 e 2026").click();
+    await page
+      .getByLabel("Grande área")
+      .selectOption({ label: "Cirurgia e Trauma" });
+    await expect(
+      page.getByRole("row", { name: "Trauma e queimaduras 4 6 10" }),
+    ).toBeVisible();
+    await shot("cronograma-mobile");
+    await page
+      .getByLabel("Bloco do cronograma")
+      .selectOption({ label: "Bloco 31" });
+    await expect(page.getByText(/Semana de revisão/)).toBeVisible();
+    await button("Voltar").click();
+    await button("Adicionar tema próprio").click();
+    await page.getByLabel("Tema", { exact: true }).fill("Eletrocardiograma");
+    await page.getByLabel("Área (opcional)").fill("Cardiologia");
+    await page
+      .getByLabel("Nota para conferir depois (opcional)")
+      .fill("Relembrar como avaliar o ritmo.");
+    await button("Programar revisão").click();
+    await expect(button("Revisar agora")).toBeVisible();
+    await expect(
+      page.getByText("Eletrocardiograma", { exact: true }).last(),
+    ).toBeVisible();
     await shot("dashboard");
-    await page.setViewportSize({ width: 1366, height: 768 });
-    await shot("desktop");
-    await button("Revisar 1 questão").click();
-    await page.locator(".option").nth(1).click();
-    await button("Confirmar resposta").click();
-    await expect(page.getByText(/volta em 10 minutos/)).toBeVisible();
-    await button("Encerrar sessão").click();
-    await page.getByText("Continuar revisões →").click();
-    await expect(page.getByText("Revisões em dia")).toBeVisible();
-    await button("Todas as datas").click();
+    await button("Revisar agora").click();
+    await expect(page.getByText("Relembrar como avaliar o ritmo.")).toHaveCount(
+      0,
+    );
+    await button("Conferir minha nota").click();
     await expect(
-      page.getByText(officialExample.topic, { exact: true }),
+      page.getByText("Relembrar como avaliar o ritmo."),
     ).toBeVisible();
-    await page.getByLabel("Tipo de revisão").selectOption("card");
-    await expect(page.getByText("Sem revisões nesta seleção.")).toBeVisible();
-    await page.goto(origin + "/app/simulados");
-    await button("Iniciar simulado").click();
-    await page.locator(".option").nth(2).click();
-    await expect(page.getByText(/Resposta salva/)).toBeVisible();
-    await page.reload();
-    await expect(page.locator(".option").nth(2)).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(page.getByText(/Gabarito/)).toHaveCount(0);
-    await button("Encerrar sessão").click();
-    await expect(page.getByText(/Gabarito/)).toBeVisible();
-    await page.goto(origin + "/app/aulas");
-    await expect(page.locator(".tile")).toHaveCount(3);
-    await shot("lessons");
-    await page.setViewportSize({ width: 360, height: 800 });
-    await shot("lessons-mobile");
-    await page.locator(".tile").first().click();
-    await page.getByLabel("Anotação pessoal").fill("Minha anotação");
-    await page.getByLabel("Aula concluída").check();
-    await button("Salvar progresso").click();
-    await expect(page.getByText("Progresso e anotação salvos.")).toBeVisible();
-    await page.reload();
-    await expect(page.getByLabel("Anotação pessoal")).toHaveValue(
-      "Minha anotação",
-    );
-    await button("Criar flashcard").click();
-    await button("Salvar cartão").click();
-    await expect(page.getByText("Cartão salvo.")).toBeVisible();
-    await page.goto(origin + "/app");
-    await page
-      .getByRole("link", { name: "Revisar flashcards", exact: true })
-      .click();
-    await button("Mostrar resposta").click();
-    await expect(button("Bom")).toContainText("1 dia");
-    await shot("cards");
-    await button("Bom").click();
-    await expect(page.getByText("Revisões em dia")).toBeVisible();
-    await page.goto(origin + "/app/revisoes");
-    await page.locator(".week button").nth(1).click();
-    await expect(page.locator(".agenda .violet")).toHaveCount(1);
+    await expect(button("Lembrei")).toContainText("1 dia");
+    await button("Lembrei").click();
+    await expect(page.getByText(/Próxima revisão em/)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Revisões em dia" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Ver na agenda" }).click();
+    await expect(page).toHaveURL(origin + "/app/agenda");
+    await expect(
+      page.getByRole("heading", { name: "O que revisar neste dia" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Eletrocardiograma", { exact: true }),
+    ).toBeVisible();
     await shot("agenda-mobile");
-    await page.goto(origin + "/app/desempenho");
-    await page.getByRole("link", { name: "Ver resultado" }).last().click();
-    await button("Criar flashcard da questão").click();
-    await page
-      .getByLabel("Pergunta de revisão")
-      .fill("O que preciso recordar?");
-    await page
-      .getByLabel("Resposta nas suas palavras")
-      .fill("Resposta de teste");
-    await button("Adicionar à fila de hoje").click();
+    const datePicker = page.getByLabel("Escolher dia da agenda");
+    const nextDay = await datePicker.inputValue();
+    const later = new Date(nextDay + "T12:00:00Z");
+    later.setUTCDate(later.getUTCDate() + 5);
+    const newDay = later.toISOString().slice(0, 10);
+    await button("Editar Eletrocardiograma").click();
+    await page.getByLabel("Próxima revisão").fill(newDay);
+    await button("Salvar alterações").click();
+    await expect(datePicker).toHaveValue(newDay);
+    await page.reload();
+    await datePicker.fill(newDay);
     await expect(
-      page.getByText("Flashcard adicionado à fila de hoje."),
+      page.getByText("Eletrocardiograma", { exact: true }),
     ).toBeVisible();
-    await page.goto(origin + "/app");
-    await expect(page.getByText("O que preciso recordar?")).toBeVisible();
-    await page.goto(origin + "/app/tutor");
-    await button("Consultar tutor").click();
-    await expect(page.getByText("Consultas recentes")).toBeVisible();
-    await shot("tutor");
-    await button("Limpar histórico").click();
-    await expect(page.getByText("Consultas recentes")).toHaveCount(0);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.getByRole("link", { name: "Hoje", exact: true }).click();
+    await shot("hoje-desktop");
+    await page.getByRole("link", { name: "Agenda", exact: true }).click();
+    await shot("desktop");
+    await button("Pausar Eletrocardiograma").click();
+    await expect(page.getByText("Temas pausados (1)")).toBeVisible();
+    await page.getByText("Temas pausados (1)").click();
+    await button("Retomar tema").click();
+    await expect(
+      page.getByText("Eletrocardiograma", { exact: true }),
+    ).toBeVisible();
+    await button("Cronograma e recorrência").click();
+    await page.getByLabel("Início do cronograma").fill("2031-01-06");
+    await button("Dom").click();
+    await shot("cronograma-desktop");
+    await button("Usar cronograma").click();
+    await expect(datePicker).toHaveValue("2031-01-06");
+    await expect(
+      page.getByText("Trauma: Vias Aéreas", { exact: true }),
+    ).toBeVisible();
+    await page.reload();
+    await datePicker.fill("2031-01-06");
+    await expect(
+      page.getByText("Trauma: Vias Aéreas", { exact: true }),
+    ).toBeVisible();
+    await shot("cronograma-agenda");
+    const calendar = page.getByRole("link", {
+      name: "Calendário geral",
+      exact: true,
+    });
+    const cube = (day) => page.locator('[data-date="' + day + '"]');
+    const dialog = page.getByRole("dialog");
+    await calendar.click();
+    await expect(page).toHaveURL(origin + "/app/calendario");
+    await expect(cube("2031-01-06")).toBeVisible();
+    await expect(page.locator(".cube")).toHaveCount(31);
+    await shot("calendario-mensal");
+    await cube("2031-01-06").hover();
+    await expect(dialog).toContainText("Trauma: Vias Aéreas");
+    await expect(dialog).toHaveCSS("opacity", "1");
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: ".local/calendario-hover.png" });
+    await expect(dialog).toBeVisible();
+    await cube("2031-01-05").hover();
+    await expect(dialog).toContainText("Nenhum tema programado");
+    await page.mouse.move(0, 0);
+    await expect(dialog).toBeHidden();
+    await button("Mês anterior").click();
+    await expect(cube("2030-12-31")).toBeVisible();
+    await cube("2030-12-31").press("ArrowRight");
+    await expect(cube("2031-01-01")).toBeFocused();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await button("Ano").click();
+    await expect(page.locator(".cube")).toHaveCount(365);
+    await shot("calendario-anual");
+    await button("Próximo ano").click();
+    await expect(page.locator(".cube")).toHaveCount(366);
+    await button("Ano anterior").click();
+    await cube("2031-01-06").hover();
+    await expect(dialog).toContainText("Trauma: Vias Aéreas");
+    await cube("2031-01-06").press("Enter");
+    await expect(button("Fechar dia")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(cube("2031-01-06")).toBeFocused();
+    await page.locator(".month-link").first().click();
+    await expect(page.locator(".cube")).toHaveCount(31);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await shot("calendario-mobile");
+    await cube("2031-01-06").tap();
+    await expect(dialog).toContainText("Trauma: Vias Aéreas");
+    await shot("calendario-toque");
+    await button("Abrir na agenda").click();
+    await expect(datePicker).toHaveValue("2031-01-06");
+    await calendar.click();
+    await cube("2031-01-05").tap();
+    await button("Adicionar tema neste dia").click();
+    await expect(page.getByLabel("Primeira revisão")).toHaveValue("2031-01-05");
+    await page.getByLabel("Tema", { exact: true }).fill("Revisão de teste");
+    await button("Programar revisão").click();
+    await expect(cube("2031-01-05")).toHaveAttribute("data-level", "1");
+    await cube("2031-01-05").tap();
+    await expect(dialog).toContainText("Revisão de teste");
+    await button("Fechar dia").click();
+    // A crowded day must scroll inside the preview, even in the last column.
+    await db.flashcard.createMany({
+      data: Array.from({ length: 12 }, (_, i) => ({
+        userId: user.id,
+        front: "Tema extra " + i,
+        back: "",
+        deck: "Medicina",
+        due: new Date("2031-01-26T03:00:00Z"),
+      })),
+    });
+    await page.goto(origin + "/app/agenda");
+    await datePicker.fill("2031-01-26");
+    await calendar.click();
+    await expect(cube("2031-01-26")).toHaveAttribute("data-level", "3");
+    await cube("2031-01-26").tap();
+    await expect(dialog.locator(".item")).toHaveCount(12);
+    await dialog.locator(".item").last().scrollIntoViewIfNeeded();
+    await expect(dialog.locator(".item").last()).toBeInViewport();
+    await expect(button("Abrir na agenda")).toBeInViewport();
+    await button("Fechar dia").click();
+    await page.setViewportSize({ width: 1024, height: 670 });
+    await expect(page.locator(".study-nav")).toHaveCSS("position", "static");
+    await cube("2031-01-26").hover();
+    await expect(dialog).toHaveCSS("opacity", "1");
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    await expect(button("Abrir na agenda")).toBeInViewport();
+    await page.mouse.move(0, 0);
+    await expect(dialog).toBeHidden();
+    await button("Minha conta").click();
+    await expect(button("Sair da conta")).toBeVisible();
     assert.deepEqual(errors, []);
   } catch (e) {
     console.error(

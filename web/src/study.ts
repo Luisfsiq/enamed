@@ -5,6 +5,10 @@ import {
   signal,
   DestroyRef,
   HostListener,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  viewChild,
 } from "@angular/core";
 import { Api, ui } from "./common";
 import { Library } from "./library";
@@ -32,6 +36,9 @@ interface Answer {
   selected: number | null;
   confidence: string | null;
   flagged: boolean;
+  errorReason: string | null;
+  errorNote: string | null;
+  errorCardId: string | null;
   question: {
     id: string;
     exam?: string;
@@ -69,6 +76,12 @@ interface Home {
   serverTime: string;
   questionDone: number;
   cardDone: number;
+  retention: {
+    forgotten: number;
+    treated: number;
+    recovered: number;
+    returned: number;
+  };
   fresh: number;
   reviewed: Score;
   cards: { id: string; deck: string; front: string; due: string }[];
@@ -92,6 +105,13 @@ interface Home {
     interval: number;
     repetitions: number;
     resolved: boolean;
+    lastError: {
+      attemptId: string;
+      position: number;
+      reason: string | null;
+      note: string | null;
+      hasCard: boolean;
+    } | null;
   }[];
   editions: {
     id: string;
@@ -111,6 +131,8 @@ interface Home {
 })
 export class Study {
   api = inject(Api);
+  private injector = inject(Injector);
+  private firstOption = viewChild<ElementRef<HTMLButtonElement>>("option");
   links = [
     ["/app", "house", "Hoje"],
     ["/app/revisoes", "rotate-ccw", "Revisões"],
@@ -163,15 +185,63 @@ export class Study {
   index = signal(0);
   selection = signal<number | null>(null);
   confidence = "Incerto";
+  recalled = signal(false);
+  errorReason = "";
+  errorNote = "";
+  correctionSaved = signal(false);
+  errorReasons: Record<string, { label: string; prompt: string }> = {
+    forgot: {
+      label: "Esqueci um detalhe",
+      prompt: "Transforme o detalhe esquecido em uma pergunta curta.",
+    },
+    knowledge: {
+      label: "Faltou conteúdo",
+      prompt: "Escreva a regra que precisava lembrar em uma frase.",
+    },
+    comparison: {
+      label: "Confundi diagnósticos ou hipóteses",
+      prompt: "Qual achado diferencia as duas hipóteses?",
+    },
+    reading: {
+      label: "Li o comando ou uma palavra-chave errado",
+      prompt:
+        "Qual palavra ou comando você precisa identificar no próximo enunciado?",
+    },
+    decision: {
+      label: "Fiquei entre duas condutas",
+      prompt: "Qual critério ajuda a decidir entre as condutas?",
+    },
+  };
+  errorReasonOptions = Object.entries(this.errorReasons);
   draftCard: { front: string; back: string; deck: string } | null = null;
   savedCard = signal("");
   openCard() {
     const answer = this.current();
     this.draftCard = {
-      front: answer.topic ?? "",
+      front:
+        answer.selected !== null && answer.selected !== answer.correct
+          ? ""
+          : (answer.topic ?? ""),
       back: "",
       deck: answer.question.area,
     };
+  }
+  saveCorrection(withCard = false) {
+    this.api.act(async () => {
+      const run = this.run()!;
+      const answer = this.current();
+      const { front, back } = this.draftCard ?? { front: "", back: "" };
+      this.apply(
+        await this.api.request<Run>("study/runs/" + run.id + "/correction", {
+          position: answer.position,
+          reason: this.errorReason,
+          note: this.errorNote,
+          card: withCard ? { front, back } : undefined,
+        }),
+      );
+      if (withCard) this.draftCard = null;
+      this.correctionSaved.set(true);
+    });
   }
   saveCard() {
     this.api.act(async () => {
@@ -211,6 +281,15 @@ export class Study {
     return items.sort((a, b) => a.due.localeCompare(b.due));
   });
   ready = computed(() => this.agenda().filter((i) => this.due(i.due)));
+  firstReady = computed(() => this.ready()[0]);
+  reviewCardId = computed(
+    () => this.page().match(/^\/app\/revisoes\/cartoes\/([^/]+)$/)?.[1],
+  );
+  currentCardDue = computed(() =>
+    this.ready().some(
+      (item) => item.kind === "card" && item.id === this.reviewCardId(),
+    ),
+  );
   questions = computed(
     () => this.ready().filter((i) => i.kind === "question").length,
   );
@@ -284,6 +363,18 @@ export class Study {
         status: review ? "due" : "new",
       });
   }
+  reviewNext() {
+    const first = this.firstReady();
+    if (!first || this.active()) return;
+    if (first.kind === "card") {
+      void this.api.router.navigate(["/app/revisoes/cartoes", first.id]);
+      return;
+    }
+    const untilCard = this.ready().findIndex((item) => item.kind === "card");
+    const size =
+      untilCard < 0 ? this.batchSize() : Math.min(this.batchSize(), untilCard);
+    this.begin({ mode: "review", size, status: "due" });
+  }
   immediate() {
     return this.run()?.mode === "study" || this.run()?.mode === "review";
   }
@@ -309,7 +400,8 @@ export class Study {
     inject(DestroyRef).onDestroy(() => clearInterval(this.timer));
     this.load(this.api.router.url);
   }
-  load(url: string) {
+  load(rawUrl: string) {
+    const [url, fragment] = rawUrl.split("#", 2);
     if (
       this.page() === "/app/configuracoes" &&
       url !== this.page() &&
@@ -330,7 +422,8 @@ export class Study {
       /^\/app\/(?:questoes\/sessao|simulados|resultados)\/([^/]+)$/,
     )?.[1];
     if (id) {
-      this.fetchRun(id);
+      const position = fragment?.match(/^questao-(\d+)$/)?.[1];
+      this.fetchRun(id, position === undefined ? undefined : Number(position));
       return;
     }
     this.f.mode = url === "/app/simulados" ? "mock" : "study";
@@ -350,14 +443,17 @@ export class Study {
       );
     }
   }
-  async fetchRun(id: string) {
+  async fetchRun(id: string, position?: number) {
     try {
       const run = await this.api.request<Run>("study/runs/" + id);
       if (!this.page().endsWith("/" + id)) return;
       this.apply(run);
       this.go(
         run.finishedAt
-          ? 0
+          ? Math.max(
+              0,
+              run.answers.findIndex((answer) => answer.position === position),
+            )
           : Math.max(
               0,
               run.answers.findIndex((a) => a.selected === null),
@@ -391,6 +487,7 @@ export class Study {
     return ["/app/questoes", "/app/simulados"].includes(this.page());
   }
   title() {
+    if (this.reviewCardId()) return "Revisar flashcard";
     if (this.page().startsWith("/app/aulas/")) return "Biblioteca";
     return this.links.find((l) => l[0] === this.page())?.[2] || "Estudos";
   }
@@ -459,6 +556,9 @@ export class Study {
       questionId ? { questionId, mode: "study", size: 1 } : this.filters(),
     );
   }
+  reviewQuestion(questionId: string) {
+    this.begin({ questionId, mode: "review", status: "due", size: 1 });
+  }
   begin(params: {
     mode: string;
     size: number;
@@ -494,11 +594,34 @@ export class Study {
   go(i: number) {
     this.draftCard = null;
     this.index.set(i);
+    this.recalled.set(false);
+    this.errorReason = this.current().errorReason ?? "";
+    this.errorNote = this.current().errorNote ?? "";
+    this.correctionSaved.set(false);
     this.selection.set(this.current().selected);
     this.confidence = this.current().confidence ?? "Incerto";
   }
+  recallPending() {
+    return (
+      this.run()?.mode === "review" &&
+      !this.run()?.finishedAt &&
+      this.current().selected === null &&
+      !this.recalled()
+    );
+  }
+  revealOptions() {
+    this.recalled.set(true);
+    afterNextRender(() => this.firstOption()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
   select(i: number) {
-    if (this.api.busy() || this.current().correct !== undefined) return;
+    if (
+      this.api.busy() ||
+      this.recallPending() ||
+      this.current().correct !== undefined
+    )
+      return;
     this.selection.set(i);
     if (!this.immediate()) this.save(false);
   }

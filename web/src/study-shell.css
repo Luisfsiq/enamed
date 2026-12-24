@@ -1,0 +1,190 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 15% 0, #0a5e6724, transparent 48%),
+    radial-gradient(ellipse at 94% 42%, #40398a1c, transparent 53%), #080e18;
+}
+header {
+  background: #090f1deb;
+  padding: 0;
+}
+.top,
+main {
+  margin: 0 auto;
+  width: min(1160px, 91%);
+}
+.top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.brand {
+  width: fit-content;
+  font-size: 23px;
+  letter-spacing: -1.1px;
+}
+.brand img {
+  width: 35px;
+  filter: drop-shadow(0 0 13px #37f9cd30);
+}
+.study-nav {
+  display: flex;
+  gap: 6px;
+}
+.study-nav a {
+  position: relative;
+  padding: 0 19px;
+  border-radius: 0;
+  min-height: 74px;
+  gap: 9px;
+  color: var(--sub);
+  font-weight: 700;
+}
+.study-nav a:hover,
+.study-nav a.active {
+  color: var(--green);
+  background: linear-gradient(transparent 15%, #4afcdd0f);
+}
+.study-nav a.active::before {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  background: var(--green);
+  box-shadow: 0 0 12px #52fcd790;
+}
+.account {
+  position: relative;
+  justify-self: end;
+  min-width: 0;
+}
+.identity,
+.dropdown button,
+.dropdown a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  max-width: 100%;
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 170px;
+}
+.avatar {
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+  border: 1px solid #347171;
+  background: linear-gradient(140deg, #163b45, #14263b);
+}
+.dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 12px);
+  width: 215px;
+  padding: 8px;
+  z-index: 10;
+  background: #131f30;
+  border: 1px solid #30415a;
+  border-radius: 14px;
+  box-shadow: 0 14px 40px #020710aa;
+}
+.dropdown > * {
+  width: 100%;
+  padding: 11px;
+  border-radius: 8px;
+}
+.dropdown strong {
+  color: var(--sub);
+  display: block;
+  overflow-wrap: anywhere;
+}
+.dropdown button:hover,
+.dropdown a:hover {
+  background: var(--soft);
+  text-decoration: none;
+  filter: none;
+}
+main {
+  padding: clamp(26px, 4.5vh, 52px) 0 65px;
+}
+@media (max-width: 900px) {
+  .study-nav a {
+    padding: 0 12px;
+  }
+  .name {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .top {
+    display: flex;
+    justify-content: space-between;
+  }
+  header {
+    min-height: 62px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .brand img {
+    width: 31px;
+  }
+  main {
+    padding: 24px 0 calc(98px + env(safe-area-inset-bottom));
+  }
+  .study-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+    justify-content: space-evenly;
+    background: #0b1321f5;
+    backdrop-filter: blur(18px);
+  }
+  .study-nav a {
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 4px;
+    gap: 4px;
+    font-size: 12px;
+    flex: 1;
+    min-height: 66px;
+    white-space: nowrap;
+  }
+  .study-nav a.active::before {
+    top: -1px;
+    bottom: auto;
+  }
+  .study-nav a.active {
+    background: linear-gradient(#4afcdd0f, transparent);
+  }
+}
+@media (min-width: 741px) and (max-width: 1020px) {
+  .study-nav.admin {
+    gap: 0;
+  }
+  .study-nav.admin a {
+    padding: 0 9px;
+    white-space: nowrap;
+    gap: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .study-nav.admin {
+    gap: 0;
+  }
+  .study-nav.admin a {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+}

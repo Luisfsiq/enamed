@@ -48,27 +48,52 @@ import {
   ArrowUpRight,
   Layers,
   TriangleAlert,
+  Activity,
+  CalendarRange,
+  CalendarClock,
+  CalendarPlus,
+  LayoutGrid,
+  ChevronDown,
+  Pencil,
+  Pause,
+  SlidersHorizontal,
+  MousePointer2,
+  Brain,
 } from "lucide-angular";
 import { authGuard, ownerGuard, Api } from "./common";
 const login = () => import("./login").then((m) => m.Login);
-const study = () => import("./study").then((m) => m.Study);
+const planner = () => import("./planner").then((m) => m.Planner);
 const routes: Routes = [
   { path: "", redirectTo: "entrar", pathMatch: "full" },
   ...["entrar", "cadastro", "recuperar-senha", "confirmar", "termos"].map(
     (path) => ({ path, loadComponent: login }),
   ),
-  { path: "onboarding", canActivate: [authGuard], loadComponent: study },
+  { path: "onboarding", redirectTo: "app", pathMatch: "full" },
   {
     path: "admin",
     canActivate: [ownerGuard],
     loadComponent: () => import("./admin").then((m) => m.Admin),
-    children: [{ path: "**", children: [] }],
+    children: [
+      { path: "", pathMatch: "full", children: [] },
+      ...["convites", "usuarios", "auditoria"].map((path) => ({
+        path,
+        children: [],
+      })),
+      { path: "**", redirectTo: "/admin" },
+    ],
   },
   {
     path: "app",
     canActivate: [authGuard],
-    loadComponent: study,
-    children: [{ path: "**", children: [] }],
+    loadComponent: planner,
+    children: [
+      { path: "", pathMatch: "full", children: [] },
+      { path: "agenda", children: [] },
+      { path: "calendario", children: [] },
+      { path: "revisoes", redirectTo: "agenda", pathMatch: "full" },
+      { path: "flashcards", redirectTo: "agenda", pathMatch: "full" },
+      { path: "**", redirectTo: "/app" },
+    ],
   },
   { path: "**", redirectTo: "entrar" },
 ];
@@ -140,6 +165,17 @@ bootstrapApplication(Root, {
         ArrowUpRight,
         Layers,
         TriangleAlert,
+        Activity,
+        CalendarRange,
+        CalendarClock,
+        CalendarPlus,
+        LayoutGrid,
+        ChevronDown,
+        Pencil,
+        Pause,
+        SlidersHorizontal,
+        MousePointer2,
+        Brain,
       }),
     ),
   ],

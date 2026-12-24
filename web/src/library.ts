@@ -2,7 +2,9 @@ import {
   Component,
   inject,
   signal,
+  computed,
   input,
+  output,
   effect,
   OnDestroy,
 } from "@angular/core";
@@ -70,6 +72,9 @@ function normalize(value: string) {
 export class Library implements OnDestroy {
   api = inject(Api);
   page = input.required<string>();
+  reviewCardId = input<string>();
+  cardRated = output<void>();
+  createdCard = signal("");
   catalog = signal<Catalog>({ lessons: [], references: [] });
   cards = signal<Card[]>([]);
   thread = signal<Thread>({ enabled: false, replies: [] });
@@ -86,6 +91,14 @@ export class Library implements OnDestroy {
   reveal = false;
   historyId = "";
   now = signal(Date.now());
+  reviewCard = computed(() => {
+    const id = this.reviewCardId();
+    const now = this.now();
+    return this.cards().find(
+      (card) =>
+        card.id === id && !card.suspended && Date.parse(card.due) <= now,
+    );
+  });
   interval = setInterval(() => this.now.set(Date.now()), 15000);
   topic = "";
   mode = "explain";
@@ -109,11 +122,13 @@ export class Library implements OnDestroy {
   }
   async load(url: string) {
     this.notice.set("");
+    this.createdCard.set("");
     this.loading.set(true);
     this.reveal = false;
     this.editing = false;
     try {
-      if (url === "/app/flashcards") await this.refreshCards();
+      if (url === "/app/flashcards" || url.startsWith("/app/revisoes/cartoes/"))
+        await this.refreshCards();
       else {
         const data = await this.api.request<Catalog>("study/library");
         if (url !== this.page()) return;
@@ -194,8 +209,8 @@ export class Library implements OnDestroy {
     this.edit();
     this.form = {
       deck: this.lesson()!.area,
-      front: this.lesson()!.title,
-      back: this.reading.note.slice(0, 2400),
+      front: "",
+      back: "",
     };
   }
   save() {
@@ -207,7 +222,10 @@ export class Library implements OnDestroy {
           revision: card.revision,
           action: "edit",
         });
-      else await this.api.request("study/cards", this.form);
+      else {
+        const created = await this.api.request<Card>("study/cards", this.form);
+        this.createdCard.set(created.id);
+      }
       this.editing = false;
       this.deck = "";
       this.notice.set("Cartão salvo.");
@@ -239,6 +257,7 @@ export class Library implements OnDestroy {
           : "Cartão atualizado.",
       );
       await this.refreshCards();
+      if (action === "rate") this.cardRated.emit();
     });
   }
   async refreshTutor() {

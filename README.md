@@ -1,6 +1,17 @@
 # MedTrilha
 
-Plataforma privada de revisão espaçada para o ENAMED. O Angular e a API NestJS compartilham a mesma origem. O PostgreSQL persiste usuários, convites, planos, respostas, revisões e auditoria pelo Prisma.
+Agenda privada de revisão espaçada para o ENAMED. Cadastre seus próprios temas, escolha a primeira data e consulte a agenda diária. O Angular e a API NestJS compartilham a mesma origem. O PostgreSQL armazena contas, convites, temas e avaliações pelo Prisma.
+
+## Rotina de revisão
+
+Em **Hoje**, abra **Ver cronograma** ou **Cronograma e recorrência**. O Extensivo Programado 2026 tem 441 aulas identificadas em 48 blocos. Escolha a data de início e os dias para receber novos temas. A opção de antecipação coloca as aulas indicadas na página 5 do levantamento no começo de cada bloco, ordenadas pela frequência do tema nas provas regulares de 2025 e 2026. Desmarque a opção para seguir a sequência original. O bloco 31 está reservado para revisões, pois aparece como “Em breve” na grade.
+
+Confira a distribuição semanal. Em **Usar cronograma**, a MedTrilha grava os temas na agenda da sua conta. **Redistribuir aulas** ajusta as datas dos temas originais ainda sem intervenções. Temas próprios, avaliados, editados ou pausados conservam os seus agendamentos.
+
+- Em **Hoje**, cadastre um tema ou comece pelo item com vencimento mais antigo. A fila inclui temas atrasados e os previstos para o dia.
+- Em **Agenda**, selecione um dia para ver o que está previsto. Edite a data ou pause um tema quando precisar reorganizar a rotina.
+- Em **Calendário geral**, alterne entre mês e ano. As cores mostram quantos temas estão programados para cada data. Passe o mouse ou use as setas do teclado para consultar os temas. Clique, toque ou pressione Enter para fixar a prévia e abrir a data na Agenda ou adicionar um tema. Escape fecha a prévia. O calendário acompanha o próximo agendamento de cada tema ativo.
+- Durante a revisão, tente explicar o tema de memória. Confira a nota que cadastrou, se houver, e indique como foi lembrar. A avaliação programa o retorno. O ciclo padrão usa intervalos de 1, 3, 7 e 14 dias, com ajustes por dificuldade e nova tentativa em 10 minutos se você não lembrou.
 
 ## Hospedagem
 
@@ -58,36 +69,13 @@ O comando `npm.cmd run owner` cria o proprietário local. Para substituir uma ch
 2. Entre com e-mail, senha e código de seis dígitos. O segundo fator é obrigatório para o proprietário. O sistema local recusa reutilização de um código já empregado no login.
 3. Em **Convites**, selecione **Gerar token**, vincule um e-mail se desejar, defina a validade e confirme. Copie o token e compartilhe por um canal privado. A tela mostra o segredo apenas durante a criação. Se o perder, revogue o convite disponível e gere outro.
 4. Em outra janela privada, use **Tenho um token de convite**, preencha o cadastro e confirme. No ambiente local, abra o arquivo de verificação mais recente em .local/mail. A primeira linha identifica o destinatário e a segunda traz o código. Ele expira em 30 minutos e só funciona uma vez. A recuperação de senha usa o mesmo mecanismo com sufixo reset.
-5. Entre como estudante e indique a etapa, o objetivo, as horas e os dias disponíveis. No plano, conclua ou adie tarefas. Em Questões, escolha o modo e os filtros. Em Simulados, escolha tempo e tamanho. O prazo continua correndo fora da página. O resultado mostra as omissões separadamente. Refaça um erro para resolver a pendência.
-6. Em **Usuários**, bloquear uma conta encerra suas sessões. Reativá-la exige novo login. Convites consumidos continuam usados. **Conteúdo** aceita rascunhos privados. **Auditoria** mostra os 150 eventos mais recentes.
-
-## Novos módulos
-
-Para atualizar uma instalação local anterior, pare a prévia e execute `npm.cmd run setup` e `npm.cmd run build`. Os dados de demonstração são inseridos sem substituir materiais existentes. Inicie com `npm.cmd run preview`.
-
-- Em **Conteúdo**, alterne entre questões e aulas. Para publicar aulas clínicas e questões autorais, confira o material e a fonte. Registre nome, identificação profissional, parecer e link privado para o comprovante do revisor. O arquivamento retira a versão de novas sessões e preserva as tentativas passadas. O acervo autoral inicial foi elaborado com auxílio de IA e aguarda revisão.
-- No banco remoto, selecione **Origem → ENAMED · Inep** em **Questões** ou **Simulados** para estudar as provas regulares de 2025 e 2026. As 184 questões com gabarito definitivo válido são identificadas como “Inep · sem revisão adicional da MedTrilha”. A [regra de publicação](docs/arquitetura.md#questões-de-provas) exclui os itens anulados, fora do cálculo e a reaplicação. O seed local não importa essas provas.
-- Em **Aulas**, busque assuntos, favorite materiais, registre uma anotação e marque a conclusão. Salve o progresso antes de sair. É possível converter uma nota em cartão privado e editar a proposta.
-- **Hoje** reúne questões e flashcards por vencimento, com prioridade para sessões abertas. O progresso soma revisões de questões já disponíveis e avaliações de cartões. A previsão inclui o que ainda vence hoje e os atrasos. Uma questão nova respondida cria uma data futura e ainda não conta como revisão concluída.
-- Em **Revisões**, escolha um dia ou todas as datas. Na configuração inicial, defina blocos de 1 a 50 questões (padrão de 10). Se a fila estiver vazia, comece com questões inéditas ou crie um cartão. Aulas e anotações podem virar flashcards.
-- Ao encerrar um treino ou simulado, o erro volta em 10 minutos. A confiança e a bandeira ajustam o intervalo de acertos. Itens em branco ficam como estavam. Acertar antes da data mantém o agendamento anterior. O resultado guarda a data definida naquela sessão. Consulte **Revisões** para ver o agendamento atual.
-- Em **Flashcards**, tente lembrar antes de revelar a resposta e escolha uma das quatro avaliações. Os botões mostram o próximo intervalo. Suspender e reiniciar preservam o histórico. A tela mostra as doze últimas avaliações por cartão.
-- Em **Tutor**, selecione uma aula e peça uma explicação, pista ou pergunta. A entrada é estruturada para não transmitir texto de pacientes. O servidor recupera um trecho da aula, bloqueia consultas em simulados ou treinos cegos ativos e permite denunciar e apagar respostas. A exclusão do histórico apaga também as denúncias correspondentes. Os cartões, anotações, respostas de provas e dados da conta não entram nas solicitações à IA.
-- Para usar a [API da OpenAI](https://developers.openai.com/api/docs/quickstart), defina OPENAI_API_KEY e OPENAI_MODEL somente no servidor e reinicie o Nest. Escolha um modelo disponível para sua conta e compatível com Responses. Chamadas podem ter custo. Até 15 requisições POST por IP em dez minutos, com limite de 600 tokens de saída por geração. O modo local e as falhas de conexão são identificados. A geração exige uma aula publicada com parecer. Conteúdos demonstrativos usam somente a referência local.
-- Para validar uma instalação remota após as migrações, rode `npm.cmd run supabase:check`. O teste consulta as [configurações do Supabase Auth](https://github.com/supabase/auth/blob/master/openapi.yaml), API administrativa e conexão do banco. Também verifica o segundo fator se houver proprietário. Consulte os passos de homologação em docs/arquitetura.md.
+5. Entre como estudante e use **Hoje** para programar o primeiro tema.
+6. Em **Usuários**, bloquear uma conta encerra suas sessões. Reativá-la exige novo login. Convites consumidos continuam usados. **Auditoria** mostra os eventos administrativos mais recentes.
 
 ## Validação
 
-Com o banco local ativo, use `npm.cmd run check`. O comando roda lint, checagem de tipos, testes unitários, build, integração HTTP e Playwright com Chrome. Os testes de integração e navegador usam esquemas PostgreSQL aleatórios temporários nas portas HTTP 3271 e 3272. As capturas de teste ficam em .local. É possível definir CHROME_CHANNEL=msedge para usar Edge.
+Com o banco local ativo, use `npm.cmd run check`. O comando roda lint, checagem de tipos, testes unitários, build, integração HTTP e Playwright com Chrome. Os testes de integração e navegador usam esquemas PostgreSQL aleatórios temporários nas portas HTTP 3271 e 3272. As capturas ficam em `.local`. É possível definir `CHROME_CHANNEL=msedge` para usar Edge.
 
-O teste de integração verifica convite ausente, inválido, expirado, revogado, reutilizado, com e-mail incompatível, tentativa de elevar privilégios e dois resgates simultâneos. Verifica também MFA, isolamento, bloqueio, recuperação, omissões, término idempotente e RLS local. O teste de navegador percorre as telas de proprietário e estudante, teclado, larguras de 360, 768 e 1440 px, persistência da resposta e recarga do simulado.
+Os testes cobrem convites, bloqueio, recuperação de senha, isolamento de temas, agendamento na data escolhida, avaliações concorrentes e a jornada do estudante em desktop e celular. Questões e tentativas dos módulos anteriores permanecem armazenadas como histórico. A agenda reaproveita os cartões privados já existentes.
 
-## Limites desta entrega
-
-- Há 3 aulas não clínicas, 7 links para materiais oficiais, 7 aulas clínicas e 7 questões médicas em rascunho. O proprietário deve conferir e registrar parecer profissional e autorização antes de publicar cada item. O sistema não verifica a autenticidade do registro profissional.
-- O banco contém ainda 14 exercícios autorais de aritmética em cenários fictícios, com duas questões por área. Servem para validar o fluxo. Não são questões clínicas, oficiais ou validadas. Os resultados não estimam proficiência nem nota do ENAMED.
-- A referência de formato de 2026 usa os itens 3.1.1.1 e 3.1.1.1.1 do [edital republicado pelo Inep](https://download.inep.gov.br/enamed/edital_71_de_28_de_maio_de_2026.pdf). Os formatos futuros e as condições de elegibilidade ficam em aberto. Consulte o [portal do Inep](https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enamed) e as retificações. A plataforma é independente.
-- O plano cobre sete dias a cada geração. A ordenação prioriza áreas com revisões disponíveis e erros em aberto. O algoritmo não faz diagnóstico ou estimativa psicométrica.
-- Permanecem pendentes a matriz integral versionada, diagnóstico extenso, edição e comparação de versões, importação licenciada, prova completa, anulações, notas e favoritos nas questões, aulas em vídeo, cartões com imagens e lacunas, chat aberto, PWA e relatórios avançados.
-- A interface usa CSS próprio, Manrope e Lucide. PrimeNG, Tailwind, ECharts e Swagger ainda não estão integrados. O backend inicial organiza os domínios em controladores dentro de um módulo Nest.
-- O banco remoto foi validado com o Prisma. A homologação de Auth, e-mail e MFA ainda está pendente. Use apenas dados de teste até concluí-la. Consulte [arquitetura, API e implantação](docs/arquitetura.md).
+Consulte [arquitetura, API e implantação](docs/arquitetura.md) para os detalhes operacionais.

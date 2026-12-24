@@ -1,0 +1,501 @@
+<mt-study-shell>
+  <div class="planner">
+    @if (!programOpen() && !editing() && !reviewing()) {
+      <div class="planner-heading row" [class.calendar-heading]="calendar()">
+        <div>
+          <h1>
+            {{
+              calendar()
+                ? "Calendário geral"
+                : agenda()
+                  ? "Agenda de revisões"
+                  : "Revisão de hoje"
+            }}
+          </h1>
+          @if (calendar()) {
+            <p>
+              <i-lucide name="layers" [size]="16" />
+              @if (summary().count) {
+                {{ summary().count }}
+                {{ summary().count === 1 ? "tema" : "temas" }} em
+                {{ summary().days }} {{ summary().days === 1 ? "dia" : "dias" }}
+              } @else {
+                Nenhum tema agendado
+              }
+              {{ annual() ? "neste ano" : "neste mês" }}
+            </p>
+          } @else {
+            <p>
+              <i-lucide name="calendar-days" [size]="16" />{{
+                fullDate(agenda() ? selectedDay() : today())
+              }}
+            </p>
+          }
+        </div>
+        @if (!loading() && !loadFailed()) {
+          @if (calendar()) {
+            <div class="mode" role="group" aria-label="Visualização">
+              <button
+                [attr.aria-pressed]="!annual()"
+                (click)="annual.set(false)"
+              >
+                <i-lucide name="calendar-days" [size]="16" />Mês
+              </button>
+              <button [attr.aria-pressed]="annual()" (click)="annual.set(true)">
+                <i-lucide name="layout-grid" [size]="16" />Ano
+              </button>
+            </div>
+          } @else if (agenda() || active().length) {
+            <div class="inline controls">
+              <button class="secondary" (click)="openProgram()">
+                <i-lucide name="sliders-horizontal" [size]="17" />Cronograma e
+                recorrência
+              </button>
+              <button class="primary" (click)="openForm()">
+                <i-lucide name="plus" /> Adicionar tema
+              </button>
+            </div>
+          }
+        }
+      </div>
+    }
+    @if (notice()) {
+      <p class="info" role="status">{{ notice() }}</p>
+    }
+    @if (loading()) {
+      <p role="status">Carregando a agenda…</p>
+    } @else if (loadFailed()) {
+      <div class="box stack">
+        <p role="alert">Não foi possível carregar seus temas.</p>
+        <button class="secondary" (click)="load()">Tentar novamente</button>
+      </div>
+    } @else if (programOpen() && course(); as program) {
+      <mt-course-preview
+        [course]="program"
+        [today]="today()"
+        (closePreview)="programOpen.set(false)"
+        (applied)="applied($event)"
+      />
+    } @else if (editing()) {
+      <form class="box stack focused" ngNativeValidate (ngSubmit)="save()">
+        <div class="eyebrow"><i-lucide name="calendar-plus" />Agenda</div>
+        <h2>{{ editingTopic ? "Editar revisão" : "Programar revisão" }}</h2>
+        <label
+          >Tema<input
+            name="front"
+            [(ngModel)]="form.front"
+            required
+            minlength="2"
+            maxlength="800"
+            placeholder="Ex. Interpretação do hemograma"
+        /></label>
+        <div class="grid">
+          <label
+            >{{ editingTopic ? "Próxima revisão" : "Primeira revisão"
+            }}<input name="dueOn" type="date" [(ngModel)]="form.dueOn" required
+          /></label>
+          <label
+            >Área (opcional)<input
+              name="deck"
+              [(ngModel)]="form.deck"
+              maxlength="60"
+              placeholder="Ex. Clínica médica"
+          /></label>
+        </div>
+        <label
+          >Nota para conferir depois (opcional)<textarea
+            name="back"
+            [(ngModel)]="form.back"
+            maxlength="2400"
+            rows="3"
+            placeholder="Anote os pontos que quer conseguir lembrar."
+          ></textarea>
+        </label>
+        <div class="inline">
+          <button
+            class="primary"
+            [disabled]="api.busy() || form.front.trim().length < 2"
+          >
+            {{ editingTopic ? "Salvar alterações" : "Programar revisão" }}
+          </button>
+          <button type="button" (click)="editing.set(false)">Cancelar</button>
+        </div>
+      </form>
+    } @else if (reviewing(); as topic) {
+      <section class="box stack recall focused">
+        <div class="eyebrow"><i-lucide name="brain" />Recuperação ativa</div>
+        @if (topic.deck !== "Geral") {
+          <small>{{ topic.deck }}</small>
+        }
+        <h2>{{ topic.front }}</h2>
+        @if (courseIndex().get(topic.id); as source) {
+          <p>
+            Bloco {{ source.block }}
+            @if (source.theme; as theme) {
+              · {{ theme[0] }} apareceu {{ theme[1] + theme[2] }} vezes nas duas
+              edições analisadas.
+            }
+          </p>
+        }
+        @if (!recalled()) {
+          <p>
+            Explique o que você lembra deste tema antes de consultar as suas
+            anotações.
+          </p>
+          <button class="primary" (click)="recalled.set(true)">
+            {{ topic.back ? "Conferir minha nota" : "Concluí a tentativa" }}
+          </button>
+        } @else {
+          @if (topic.back) {
+            <p class="recall-note">{{ topic.back }}</p>
+          }
+          <h3>Como foi lembrar?</h3>
+          <div class="grades">
+            @for (label of grades; track label) {
+              <button
+                class="secondary"
+                [attr.aria-label]="label"
+                [disabled]="api.busy()"
+                (click)="change(topic, 'rate', $index)"
+              >
+                {{ label
+                }}<small>{{ interval(topic.intervals[$index]) }}</small>
+              </button>
+            }
+          </div>
+        }
+        <button class="back" (click)="reviewing.set(null)">
+          Voltar à lista
+        </button>
+      </section>
+    } @else if (calendar()) {
+      <div class="overview" [class.annual]="annual()">
+        <mt-calendar
+          [days]="byDay()"
+          [today]="today()"
+          [(cursor)]="cursor"
+          [annual]="annual()"
+          (zoom)="zoom($event)"
+          (inspect)="inspect($event)"
+          (add)="openForm(undefined, $event)"
+        />
+        @if (!annual()) {
+          <div class="rail stack">
+            <section class="brief box dna">
+              <mt-helix />
+              <div class="eyebrow"><i-lucide name="activity" />Hoje</div>
+              <h2>
+                {{
+                  due().length === 1
+                    ? "1 tema pronto"
+                    : due().length
+                      ? due().length +
+                        " temas
+            prontos"
+                      : "Revisões em dia"
+                }}
+              </h2>
+              @if (due()[0]; as topic) {
+                <button (click)="start(topic)">
+                  Revisar agora <i-lucide name="arrow-right" [size]="17" />
+                </button>
+              } @else if (!active().length) {
+                <button (click)="openProgram()">
+                  Ver cronograma <i-lucide name="arrow-right" [size]="17" />
+                </button>
+              } @else {
+                <a routerLink="/app"
+                  >Ver meu dia <i-lucide name="arrow-right" [size]="17"
+                /></a>
+              }
+            </section>
+            <ng-container *ngTemplateOutlet="upcomingList" />
+            <p class="hint">
+              <i-lucide name="mouse-pointer-2" [size]="16" />Passe o mouse para
+              ver os temas. Clique ou toque para fixar a prévia.
+            </p>
+          </div>
+        }
+      </div>
+    } @else if (agenda()) {
+      <section class="box stack calendar" aria-label="Calendário de revisões">
+        <div class="row calendar-controls">
+          <div class="inline">
+            <button
+              class="secondary"
+              aria-label="Semana anterior"
+              (click)="moveWeek(-1)"
+            >
+              <i-lucide name="chevron-left" />
+            </button>
+            <button class="secondary" (click)="selectDay(today())">Hoje</button>
+            <button
+              class="secondary"
+              aria-label="Próxima semana"
+              (click)="moveWeek(1)"
+            >
+              <i-lucide name="chevron-right" />
+            </button>
+          </div>
+          <input
+            type="date"
+            aria-label="Escolher dia da agenda"
+            [ngModel]="selectedDay()"
+            (ngModelChange)="selectDay($event)"
+          />
+        </div>
+        <div class="week">
+          @for (entry of week(); track entry.day) {
+            <button
+              [attr.aria-label]="
+                fullDate(entry.day) + ', ' + entry.count + ' revisões'
+              "
+              [attr.aria-pressed]="entry.day === selectedDay()"
+              [attr.aria-current]="entry.day === today() ? 'date' : null"
+              (click)="selectDay(entry.day)"
+            >
+              <span>{{ entry.label }}</span>
+              <strong>{{ entry.day.slice(8) }}</strong>
+              <span class="count" [class.empty-day]="!entry.count">{{
+                entry.count || "–"
+              }}</span>
+            </button>
+          }
+        </div>
+      </section>
+      <section class="box">
+        <h2 class="list-title">
+          <i-lucide name="list-checks" />O que revisar neste dia
+          <span class="count">{{ selectedTopics().length }}</span>
+        </h2>
+        @for (topic of selectedTopics(); track topic.id) {
+          <ng-container
+            *ngTemplateOutlet="topicRow; context: { $implicit: topic }"
+          />
+        } @empty {
+          <div class="empty">
+            <i-lucide name="calendar-clock" [size]="28" />
+            <p>Nenhum tema programado para este dia.</p>
+            <button (click)="openForm()">
+              Programar um tema <i-lucide name="arrow-right" [size]="16" />
+            </button>
+          </div>
+        }
+      </section>
+      @if (paused().length) {
+        <details class="box paused">
+          <summary>Temas pausados ({{ paused().length }})</summary>
+          @for (topic of paused(); track topic.id) {
+            <div class="line row">
+              <strong>{{ topic.front }}</strong>
+              <button
+                class="secondary"
+                [disabled]="api.busy()"
+                (click)="change(topic, 'resume')"
+              >
+                Retomar tema
+              </button>
+            </div>
+          }
+        </details>
+      }
+    } @else {
+      <section class="daily dna">
+        <mt-helix />
+        <div class="stack">
+          @if (due()[0]; as topic) {
+            <div class="eyebrow">
+              <i-lucide name="activity" />
+              {{
+                due().length === 1
+                  ? "1 tema pronto
+          para revisar"
+                  : due().length + " temas prontos para revisar"
+              }}
+            </div>
+            <h2>{{ topic.front }}</h2>
+            <p>
+              {{ topic.deck }}
+              @if (courseIndex().get(topic.id); as source) {
+                · Bloco {{ source.block }}
+              }
+            </p>
+            <button class="primary" (click)="start(topic)">
+              Revisar agora <i-lucide name="arrow-right" />
+            </button>
+          } @else if (next(); as topic) {
+            <div class="eyebrow">
+              <i-lucide name="check" />Tudo certo por agora
+            </div>
+            <h2>Revisões em dia</h2>
+            <p>
+              Próximo tema em {{ fullDate(dayOf(topic)) }}
+              @if (dayOf(topic) === today()) {
+                às {{ timeOf(topic) }}
+              }
+              . <strong>{{ topic.front }}</strong>
+            </p>
+            <a
+              class="primary"
+              routerLink="/app/agenda"
+              (click)="selectDay(dayOf(topic))"
+              >Ver na agenda <i-lucide name="arrow-right"
+            /></a>
+          } @else {
+            <div class="eyebrow">
+              <i-lucide name="activity" />Revisão espaçada
+            </div>
+            <h2>Seu cronograma ENAMED</h2>
+            <p>
+              Distribua os 48 blocos do Extensivo nos seus dias de estudo ou
+              comece com os seus próprios temas.
+            </p>
+            <div class="inline">
+              <button class="primary" (click)="openProgram()">
+                Ver cronograma <i-lucide name="arrow-right" />
+              </button>
+              <button class="manual" (click)="openForm()">
+                <i-lucide name="plus" [size]="17" />Adicionar tema próprio
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+      <div class="overview" [class.annual]="!active().length">
+        @if (todayTopics().length) {
+          <section class="box">
+            <h2 class="list-title">
+              <i-lucide name="list-checks" />Na fila de hoje
+              <span class="count">{{ todayTopics().length }}</span>
+            </h2>
+            @for (topic of todayTopics(); track topic.id) {
+              <ng-container
+                *ngTemplateOutlet="topicRow; context: { $implicit: topic }"
+              />
+            }
+          </section>
+        } @else {
+          <section class="box cycle">
+            <h2 class="list-title">
+              <i-lucide name="rotate-ccw" />Ciclo de revisão
+            </h2>
+            <div class="steps">
+              @for (n of [1, 3, 7, 14]; track n) {
+                <div>
+                  <strong>{{ n }}</strong
+                  >{{ n === 1 ? "dia" : "dias" }}
+                </div>
+              }
+            </div>
+            <p>
+              Esses são os intervalos iniciais. Cada avaliação ajusta a próxima
+              revisão.
+            </p>
+          </section>
+        }
+        @if (active().length) {
+          <ng-container *ngTemplateOutlet="upcomingList" />
+        }
+      </div>
+    }
+  </div>
+</mt-study-shell>
+
+<ng-template #upcomingList>
+  <section class="box upcoming">
+    <div class="row">
+      <h2 class="list-title">
+        <i-lucide name="calendar-clock" />Próximos dias
+      </h2>
+      @if (!calendar()) {
+        <a
+          routerLink="/app/calendario"
+          aria-label="Ver calendário geral"
+          (click)="cursor.set(today())"
+          ><i-lucide name="arrow-up-right"
+        /></a>
+      }
+    </div>
+    @for (entry of upcoming(); track entry.day) {
+      <button
+        (click)="inspect(entry.day)"
+        [attr.aria-label]="'Abrir ' + fullDate(entry.day) + ' na agenda'"
+      >
+        <span class="stamp"
+          >{{ entry.day.slice(8)
+          }}<small
+            >/{{ entry.day.slice(5, 7) }}
+            @if (entry.day.slice(0, 4) !== today().slice(0, 4)) {
+              /{{ entry.day.slice(2, 4) }}
+            }
+          </small></span
+        >
+        <span class="preview-title">{{ entry.topics[0].front }}</span>
+        @if (entry.topics.length > 1) {
+          <span class="more">+{{ entry.topics.length - 1 }}</span>
+        }
+        <i-lucide name="chevron-right" [size]="16" />
+      </button>
+    } @empty {
+      <p>Sem temas agendados para os próximos dias.</p>
+      <button class="schedule" (click)="openForm()">
+        <i-lucide name="calendar-plus" [size]="16" />Programar revisão
+      </button>
+    }
+  </section>
+</ng-template>
+
+<ng-template #topicRow let-topic>
+  <div class="line row topic">
+    <i-lucide class="topic-mark" name="book-open" />
+    <div>
+      <strong>{{ topic.front }}</strong>
+      <p>
+        @if (topic.deck !== "Geral") {
+          {{ topic.deck }}
+        }
+        @if (courseIndex().get(topic.id); as source) {
+          <span>Bloco {{ source.block }}</span>
+          @if (source.theme; as theme) {
+            <span class="incidence"
+              >{{ theme[0] }} · {{ theme[1] + theme[2] }} ocorrências em
+              2025–26</span
+            >
+          }
+        }
+        @if (dayOf(topic) < today()) {
+          <span class="late">Atrasado</span>
+        }
+        @if (dayOf(topic) === today() && !ready(topic)) {
+          <span>Disponível às {{ timeOf(topic) }}</span>
+        }
+      </p>
+    </div>
+    <div class="inline actions">
+      @if (ready(topic)) {
+        <button
+          class="secondary"
+          [attr.aria-label]="'Revisar ' + topic.front"
+          (click)="start(topic)"
+        >
+          Revisar
+        </button>
+      }
+      <button
+        [attr.aria-label]="'Editar ' + topic.front"
+        (click)="openForm(topic)"
+      >
+        <i-lucide name="pencil" [size]="15" /> Editar
+      </button>
+      @if (agenda()) {
+        <button
+          [attr.aria-label]="'Pausar ' + topic.front"
+          [disabled]="api.busy()"
+          (click)="change(topic, 'pause')"
+        >
+          <i-lucide name="pause" [size]="15" /> Pausar
+        </button>
+      }
+    </div>
+  </div>
+</ng-template>

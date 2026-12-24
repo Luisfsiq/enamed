@@ -43,7 +43,7 @@ Nunca envie a raiz do projeto, arquivos de ambiente, credenciais de migração, 
 
 ## 3. Valide o acesso
 
-- Abra o domínio gerado com o caminho `/entrar`. Faça login com a conta remota e confira **Questões → Origem → ENAMED · Inep**. Sem outros filtros, o lote inicial tem 184 questões.
+- Abra o domínio gerado com o caminho `/entrar`. Faça login com a conta remota, abra o espaço de estudo e confira se **Hoje** e **Agenda** carregam.
 - No Supabase, ajuste **Authentication → URL Configuration → Site URL** para o endereço HTTPS. Mantenha o cadastro público e o acesso anônimo desativados e a confirmação de e-mail ativa.
 - Para cadastrar alunos fora da equipe do projeto, configure [SMTP próprio](https://supabase.com/docs/guides/auth/auth-smtp). Use `{{ .Token }}` nos [modelos de confirmação e recuperação](https://supabase.com/docs/guides/auth/auth-email-templates). Teste com um convite antes de divulgar.
 - Para um piloto, mantenha uma instância. Antes de ampliar o acesso, valide os limites por IP atrás do proxy e os demais controles de [produção](arquitetura.md#homologação-com-supabase).

@@ -39,6 +39,17 @@ const options = filter.extend({
   size: z.number().int().min(1).max(100),
   minutes: z.number().int().min(1).max(600).optional(),
 });
+const correction = z.object({
+  position: z.number().int().min(0),
+  reason: z.enum(["forgot", "knowledge", "comparison", "reading", "decision"]),
+  note: z.string().trim().max(500),
+  card: z
+    .object({
+      front: z.string().trim().min(2).max(200),
+      back: z.string().trim().min(2).max(400),
+    })
+    .optional(),
+});
 const details = {
   answers: {
     orderBy: { position: "asc" },
@@ -274,8 +285,13 @@ export class Study {
             mode: true,
             answers: {
               select: {
+                questionId: true,
+                position: true,
                 selected: true,
                 wasDue: true,
+                errorReason: true,
+                errorNote: true,
+                errorCardId: true,
                 question: { select: { correct: true, area: true } },
               },
             },
@@ -301,6 +317,49 @@ export class Study {
         }),
       ]);
     const answers = runs.filter((r) => r.finishedAt).flatMap((r) => r.answers);
+    const lastErrors = new Map<
+      string,
+      {
+        attemptId: string;
+        position: number;
+        reason: string | null;
+        note: string | null;
+        hasCard: boolean;
+      }
+    >();
+    const pendingReturns = new Set<string>();
+    const retention = { forgotten: 0, treated: 0, recovered: 0, returned: 0 };
+    for (const run of [...runs].reverse()) {
+      if (!run.finishedAt) continue;
+      for (const answer of run.answers) {
+        const {
+          questionId,
+          selected,
+          question,
+          wasDue,
+          errorReason,
+          errorNote,
+          errorCardId,
+        } = answer;
+        if (selected === null || question.correct === null) continue;
+        const correct = selected === question.correct;
+        if (wasDue && pendingReturns.delete(questionId)) {
+          retention.returned++;
+          if (correct) retention.recovered++;
+        }
+        if (correct) continue;
+        pendingReturns.add(questionId);
+        if (errorReason === "forgot") retention.forgotten++;
+        if (errorReason) retention.treated++;
+        lastErrors.set(questionId, {
+          attemptId: run.id,
+          position: answer.position,
+          reason: errorReason,
+          note: errorNote,
+          hasCard: !!errorCardId,
+        });
+      }
+    }
     return {
       tasks,
       today: date,
@@ -313,7 +372,11 @@ export class Study {
         .flatMap((r) => r.answers)
         .filter((a) => a.wasDue).length,
       reviewed: score(answers.filter((a) => a.wasDue)),
-      reviews,
+      reviews: reviews.map((review) => ({
+        ...review,
+        lastError: lastErrors.get(review.questionId) ?? null,
+      })),
+      retention,
       editions,
       score: score(answers),
       areas: areas.map((area) => ({
@@ -383,7 +446,7 @@ export class Study {
       return tx.attempt.create({
         data: {
           userId: u.id,
-          mode: f.mode,
+          mode: review && f.mode === "study" ? "review" : f.mode,
           startedAt: new Date(),
           deadline:
             f.mode === "mock" ? after(60 * (f.minutes ?? f.size * 3)) : null,
@@ -443,5 +506,44 @@ export class Study {
     return db.$transaction(async (tx) =>
       present(await finish(tx, await locked(tx, u.id, uuid.parse(id)))),
     );
+  }
+  @Post("runs/:id/correction") async correct(
+    @Account() u: User,
+    @Param("id") raw: string,
+    @Body() body: unknown,
+  ) {
+    const id = uuid.parse(raw);
+    const { position, reason, note, card } = correction.parse(body);
+    return db.$transaction(async (tx) => {
+      const run = await locked(tx, u.id, id);
+      const answer = run.answers[position];
+      if (
+        !answer ||
+        (!run.finishedAt && run.mode !== "study" && run.mode !== "review") ||
+        answer.selected === null ||
+        answer.question.correct === null ||
+        answer.selected === answer.question.correct
+      )
+        throw new ConflictException(
+          "Registre a correção após responder incorretamente.",
+        );
+
+      let errorCardId = answer.errorCardId;
+      if (card && !errorCardId) {
+        const created = await tx.flashcard.create({
+          data: { ...card, deck: answer.question.area, userId: u.id },
+          select: { id: true },
+        });
+        errorCardId = created.id;
+      }
+      Object.assign(
+        answer,
+        await tx.answer.update({
+          where: { attemptId_position: { attemptId: id, position } },
+          data: { errorReason: reason, errorNote: note || null, errorCardId },
+        }),
+      );
+      return present(run);
+    });
   }
 }

@@ -5,8 +5,8 @@
       <small>PRIMEIRO ACESSO</small>
       <h2>Monte sua rotina de revisão</h2>
       <p>
-        Escolha quantas questões quer fazer por vez. Os erros voltam em 10
-        minutos e os acertos voltam depois de alguns dias.
+        Escolha quantas questões quer praticar por vez e em quais dias quer
+        distribuir seu estudo.
       </p>
       <ng-container *ngTemplateOutlet="config" />
       <button (click)="api.logout()">Sair da conta</button>
@@ -97,8 +97,24 @@
                 alt="Figura da questão"
               />
             }
-            @for (opt of q.question.options; track $index) {
+            @if (recallPending()) {
+              <div class="recall stack">
+                <strong>Qual resposta você daria de memória?</strong>
+                <p>
+                  Formule sua resposta e tente lembrar o motivo antes de
+                  conferir as alternativas.
+                </p>
+                <button class="secondary" (click)="revealOptions()">
+                  Ver alternativas
+                </button>
+              </div>
+            }
+            @for (
+              opt of recallPending() ? [] : q.question.options;
+              track $index
+            ) {
               <button
+                #option
                 class="option"
                 [class.picked]="selection() === $index"
                 [attr.aria-pressed]="selection() === $index"
@@ -151,12 +167,107 @@
                   <i-lucide name="rotate-ccw" />
                   {{
                     q.selected !== q.correct
-                      ? "Ao encerrar, esta questão volta em 10 minutos."
+                      ? "Ao encerrar, esta questão volta em 10
+        minutos."
                       : "Ao encerrar, confira a data da próxima revisão."
                   }}
                 </div>
               }
-              @if (savedCard() === q.question.id) {
+              @if (q.selected !== null && q.selected !== q.correct) {
+                <form
+                  class="correction box stack"
+                  ngNativeValidate
+                  (ngSubmit)="saveCorrection(!!draftCard)"
+                >
+                  <h3>Transforme o erro em revisão</h3>
+                  <label
+                    >Por que você errou?
+                    <select
+                      name="errorReason"
+                      [(ngModel)]="errorReason"
+                      required
+                      (ngModelChange)="correctionSaved.set(false)"
+                    >
+                      <option value="" disabled>Selecione a causa</option>
+                      @for (reason of errorReasonOptions; track reason[0]) {
+                        <option [value]="reason[0]">
+                          {{ reason[1].label }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                  @if (errorReason) {
+                    <label
+                      >Nota de reforço (opcional)
+                      <textarea
+                        name="errorNote"
+                        rows="2"
+                        maxlength="500"
+                        [(ngModel)]="errorNote"
+                        (ngModelChange)="correctionSaved.set(false)"
+                        [placeholder]="errorReasons[errorReason].prompt"
+                      ></textarea>
+                    </label>
+                  }
+                  @if (draftCard; as card) {
+                    <label
+                      >Pergunta de revisão
+                      <textarea
+                        name="errorFront"
+                        rows="2"
+                        minlength="2"
+                        maxlength="200"
+                        required
+                        [(ngModel)]="card.front"
+                        placeholder="Teste um único detalhe da questão"
+                      ></textarea>
+                    </label>
+                    <label
+                      >Resposta curta
+                      <textarea
+                        name="errorBack"
+                        rows="2"
+                        minlength="2"
+                        maxlength="400"
+                        required
+                        [(ngModel)]="card.back"
+                        placeholder="Responda nas suas palavras"
+                      ></textarea>
+                    </label>
+                  }
+                  @if (correctionSaved() || q.errorCardId) {
+                    <p role="status">
+                      {{
+                        q.errorCardId
+                          ? "Flashcard de reforço adicionado."
+                          : "Correção
+          salva no caderno de erros."
+                      }}
+                    </p>
+                  }
+                  <div class="inline">
+                    <button
+                      class="primary"
+                      [disabled]="!errorReason || api.busy()"
+                    >
+                      {{
+                        draftCard
+                          ? "Salvar e criar flashcard"
+                          : "Salvar correção"
+                      }}
+                    </button>
+                    @if (draftCard) {
+                      <button type="button" (click)="draftCard = null">
+                        Cancelar cartão
+                      </button>
+                    } @else if (!q.errorCardId) {
+                      <button type="button" (click)="openCard()">
+                        <i-lucide name="layers" /> Criar flashcard da questão
+                      </button>
+                    }
+                  </div>
+                </form>
+              } @else if (savedCard() === q.question.id) {
                 <p role="status">Flashcard adicionado à fila de hoje.</p>
               } @else if (draftCard; as card) {
                 <form class="box" ngNativeValidate (ngSubmit)="saveCard()">
@@ -194,7 +305,7 @@
                   <i-lucide name="layers" /> Criar flashcard da questão
                 </button>
               }
-            } @else if (immediate()) {
+            } @else if (immediate() && !recallPending()) {
               <div class="row">
                 <label
                   >Confiança<select [(ngModel)]="confidence">
@@ -211,7 +322,7 @@
                   Confirmar resposta
                 </button>
               </div>
-            } @else {
+            } @else if (!immediate()) {
               <small role="status"
                 >{{
                   api.busy()
@@ -276,10 +387,7 @@
           @if (!r.finishedAt) {
             <button
               class="secondary"
-              [disabled]="
-                api.busy() ||
-                (r.mode === 'study' && selection() !== current().selected)
-              "
+              [disabled]="api.busy() || unconfirmed()"
               (click)="finish()"
             >
               Encerrar sessão
@@ -294,7 +402,7 @@
             <p class="overline">
               {{ h.today | date: "dd/MM/yyyy" : "UTC" }} · {{ profile.goal }}
             </p>
-            <h2>Olá, {{ api.user()?.name?.split(" ")?.[0] }}!</h2>
+            <h2>Revisão de hoje</h2>
           </div>
           <a class="tune" routerLink="/app/configuracoes"
             ><i-lucide name="settings" /> Blocos de {{ profile.batch }}</a
@@ -303,17 +411,33 @@
       } @else {
         <h2>{{ title() }}</h2>
       }
-      @if (active() && page() !== "/app") {
+      @if (active() && page() !== "/app" && page() !== "/app/revisoes") {
         <a class="info" [routerLink]="path(active()!)"
           >Você tem uma sessão em andamento. Retomar →</a
         >
       }
+      @if (reviewCardId(); as cardId) {
+        <mt-library
+          [page]="page()"
+          [reviewCardId]="cardId"
+          (cardRated)="refresh()"
+        />
+        <div class="row">
+          <a routerLink="/app/revisoes">Voltar à agenda</a>
+          @if (!currentCardDue() && firstReady() && !active()) {
+            <button
+              class="primary"
+              [disabled]="api.busy()"
+              (click)="reviewNext()"
+            >
+              Continuar revisão <i-lucide name="arrow-right" />
+            </button>
+          }
+        </div>
+      }
       @if (page() === "/app" || page() === "/app/revisoes") {
         <section class="focus">
           <div class="focus-copy">
-            <div class="tag">
-              <i-lucide name="rotate-ccw" [size]="16" /> REVISÃO ESPAÇADA
-            </div>
             @if (active(); as currentRun) {
               <h2>Continue sua sessão</h2>
               <p>
@@ -329,7 +453,8 @@
                   ready().length
                     ? ready().length +
                       (ready().length === 1
-                        ? " revisão disponível"
+                        ? " revisão
+        disponível"
                         : " revisões disponíveis")
                     : agenda().length || done()
                       ? "Revisões em dia"
@@ -347,21 +472,17 @@
                     {{ overdue() === 1 ? "atrasada" : "atrasadas" }}
                   }
                 </p>
-                @if (ready()[0].kind === "card") {
-                  <a class="primary" routerLink="/app/flashcards"
-                    >Revisar flashcards <i-lucide name="arrow-right"
-                  /></a>
-                } @else {
-                  <button
-                    class="primary"
-                    (click)="batch(true)"
-                    [disabled]="api.busy()"
-                  >
-                    Revisar {{ batchSize() }}
-                    {{ batchSize() === 1 ? "questão" : "questões" }}
-                    <i-lucide name="arrow-right" />
-                  </button>
-                }
+                <p>
+                  Tente lembrar antes de conferir. O item há mais tempo na fila
+                  vem primeiro.
+                </p>
+                <button
+                  class="primary"
+                  (click)="reviewNext()"
+                  [disabled]="api.busy()"
+                >
+                  Iniciar revisão <i-lucide name="arrow-right" />
+                </button>
               } @else {
                 @if (next(); as soon) {
                   <p>
@@ -548,17 +669,25 @@
                 @if (item.kind === "question") {
                   <button
                     [disabled]="!!active() || api.busy()"
-                    (click)="start(item.id)"
+                    (click)="reviewQuestion(item.id)"
                   >
                     Revisar questão
                   </button>
                 } @else {
-                  <a routerLink="/app/flashcards">Abrir fila de cartões</a>
+                  <a [routerLink]="['/app/revisoes/cartoes', item.id]"
+                    >Revisar flashcard</a
+                  >
                 }
               } @else {
                 <small class="when"
                   ><i-lucide name="clock" [size]="15" />
-                  {{ item.due | date: "dd/MM · HH:mm" : "-0300" }}</small
+                  {{
+                    item.due
+                      | date
+                        : "dd/MM ·
+        HH:mm"
+                        : "-0300"
+                  }}</small
                 >
               }
             </div>
@@ -567,7 +696,8 @@
               {{
                 agenda().length
                   ? "Sem revisões nesta seleção."
-                  : "A agenda começa com uma questão respondida ou um novo flashcard."
+                  : "A agenda começa com
+      uma questão respondida ou um novo flashcard."
               }}
             </p>
           }
@@ -579,14 +709,13 @@
           <section class="box stack">
             <h3>Quando cada item volta?</h3>
             <p>
-              Erros voltam em 10 minutos. No primeiro acerto, a questão volta em
-              1 dia ou em 3 dias se você marcou “Seguro”. Se marcou a bandeira,
-              a revisão vem mais cedo.
+              Após um erro, tente outra vez em 10 minutos. Depois do primeiro
+              acerto, o retorno começa em 24 horas. O ciclo padrão segue com
+              intervalos de 3, 7 e 14 dias entre acertos.
             </p>
             <p>
-              Acertos na data prevista aumentam o intervalo. Praticar antes da
-              hora mantém a data se você acertar. Nos flashcards, escolha o
-              intervalo ao revelar a resposta.
+              A dificuldade ajusta os intervalos seguintes. Acertar uma questão
+              antes da data mantém o retorno planejado.
             </p>
             <a routerLink="/app/configuracoes">Ajustar tamanho dos blocos →</a>
           </section>
@@ -605,6 +734,21 @@
         </a>
       }
       @if (page() === "/app/desempenho") {
+        <div class="cards retention">
+          <section class="box metric">
+            <small>Erros por esquecimento</small>
+            <h2>{{ h.retention.forgotten }}</h2>
+          </section>
+          <a class="box metric" routerLink="/app/erros">
+            <small>Erros com ação registrada</small>
+            <h2>{{ h.retention.treated }}</h2>
+          </a>
+          <section class="box metric">
+            <small>Acertos no retorno do erro</small>
+            <h2>{{ h.retention.recovered }} / {{ h.retention.returned }}</h2>
+            <small>Entre os erros já revistos na data programada</small>
+          </section>
+        </div>
         <div class="cards">
           <section class="box metric">
             <small>Acertos nas revisões</small>
@@ -648,9 +792,9 @@
             <a routerLink="/app/configuracoes">Replanejar</a>
           </div>
           <p>
-            Comece pelos itens disponíveis acima. Use o restante do tempo para
-            estudar as áreas do plano. {{ completed() }} de
-            {{ h.tasks.length }} blocos concluídos.
+            Comece pelas revisões disponíveis. Use os blocos para responder
+            questões, corrigir os erros e criar perguntas curtas de memória.
+            {{ completed() }} de {{ h.tasks.length }} blocos concluídos.
           </p>
           @for (t of tasks(); track t.id) {
             <div class="line row">
@@ -807,8 +951,8 @@
             <a routerLink="/app/revisoes">Ver agenda →</a>
           </div>
           <p>
-            Após um acerto, o erro fica resolvido e a questão continua na
-            revisão espaçada.
+            Registre a causa do erro, escolha uma ação de reforço e volte à
+            questão na data marcada.
           </p>
           @for (item of errors(); track item.questionId) {
             <div class="line row">
@@ -823,11 +967,40 @@
                     ? "Revisão disponível"
                     : "Revisar em " + (item.due | date: "dd/MM HH:mm" : "-0300")
                 }}</small>
+                @if (item.lastError; as last) {
+                  @if (last.reason) {
+                    <p>
+                      {{ errorReasons[last.reason].label }} ·
+                      {{
+                        last.hasCard
+                          ? "Flashcard
+          criado"
+                          : last.note
+                            ? "Nota de reforço"
+                            : "Retorno confirmado"
+                      }}
+                    </p>
+                  }
+                  @if (last.note) {
+                    <p class="error-note">{{ last.note }}</p>
+                  }
+                  <a
+                    [routerLink]="['/app/resultados', last.attemptId]"
+                    [fragment]="'questao-' + last.position"
+                    >{{
+                      last.reason ? "Ver correção" : "Registrar causa do erro"
+                    }}</a
+                  >
+                }
               </div>
               <button
                 class="secondary"
                 [disabled]="!!active() || api.busy()"
-                (click)="start(item.questionId)"
+                (click)="
+                  due(item.due)
+                    ? reviewQuestion(item.questionId)
+                    : start(item.questionId)
+                "
               >
                 {{ due(item.due) ? "Revisar" : "Praticar antes" }}
               </button>

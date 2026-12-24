@@ -1,6 +1,13 @@
-import { Component, inject, signal } from "@angular/core";
+import {
+  Component,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from "@angular/core";
 import { Api, User, ui } from "./common";
-import { Shell } from "./shell";
+import { StudyShell } from "./study-shell";
+import { Helix } from "./helix";
 import { NavigationEnd } from "@angular/router";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 interface Invitation {
@@ -70,14 +77,17 @@ const clearProof = () => ({
   evidence: "",
   confirmed: false,
 });
-@Component({ imports: [...ui, Shell], templateUrl: "admin.html" })
+@Component({
+  imports: [...ui, StudyShell, Helix],
+  templateUrl: "admin.html",
+  styleUrl: "admin.css",
+})
 export class Admin {
   api = inject(Api);
   links = [
     ["/admin", "house", "Visão geral"],
     ["/admin/convites", "ticket", "Convites"],
     ["/admin/usuarios", "users", "Usuários"],
-    ["/admin/conteudo", "library-big", "Conteúdo"],
     ["/admin/auditoria", "clipboard-list", "Auditoria"],
   ];
   page = signal(this.api.router.url);
@@ -165,6 +175,13 @@ export class Admin {
     });
   }
   statuses = ["AVAILABLE", "REDEEMED", "EXPIRED", "REVOKED", "RESERVED"];
+  icons: Record<string, string> = {
+    AVAILABLE: "ticket",
+    REDEEMED: "check",
+    EXPIRED: "clock",
+    REVOKED: "x",
+    RESERVED: "lock-keyhole",
+  };
   labels: Record<string, string> = {
     AVAILABLE: "Disponível",
     REDEEMED: "Utilizado",
@@ -173,6 +190,16 @@ export class Admin {
     RESERVED: "Reservado",
   };
   search = "";
+  userSearch = "";
+  eventSearch = "";
+  confirmation = viewChild<ElementRef<HTMLDialogElement>>("confirmation");
+  pending = signal<{
+    label: string;
+    target: string;
+    message: string;
+    path: string;
+    body?: { blocked: boolean };
+  } | null>(null);
   status = "";
   date = "";
   email = "";
@@ -193,6 +220,8 @@ export class Admin {
   constructor() {
     this.api.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
       if (e instanceof NavigationEnd) {
+        this.confirmation()?.nativeElement.close();
+        this.pending.set(null);
         this.page.set(e.urlAfterRedirects);
         this.secret.set("");
         this.creating = false;
@@ -216,6 +245,30 @@ export class Admin {
   }
   count(s: string) {
     return this.invites().filter((i) => i.status === s).length;
+  }
+  selectStatus(status: string) {
+    if (this.title() === "Visão geral") {
+      this.search = this.date = "";
+      this.status = status;
+      void this.api.router.navigateByUrl("/admin/convites");
+    } else {
+      this.status = this.status === status ? "" : status;
+    }
+  }
+  visibleUsers() {
+    const term = this.userSearch.trim().toLowerCase();
+    return this.users().filter((u) =>
+      (u.name + " " + u.email).toLowerCase().includes(term),
+    );
+  }
+  visibleEvents() {
+    const term = this.eventSearch.trim().toLowerCase();
+    return this.events().filter((e) =>
+      [e.action, e.actor?.name ?? "Visitante", e.target]
+        .join(" ")
+        .toLowerCase()
+        .includes(term),
+    );
   }
   filtered() {
     return this.invites().filter(
@@ -251,12 +304,35 @@ export class Admin {
         this.api.error.set("Selecione o token e copie manualmente."),
       );
   }
-  action(path: string, question: string, body: unknown = {}) {
-    if (confirm(question))
-      this.api.act(async () => {
-        await this.api.request("admin/" + path, body);
-        await this.refresh();
-      });
+  revoke(invite: Invitation) {
+    this.pending.set({
+      label: "Revogar convite",
+      target: "•••• " + invite.suffix + " · " + (invite.email || "Sem vínculo"),
+      message: "O token deixará de funcionar. Essa ação é definitiva.",
+      path: "invitations/" + invite.id + "/revoke",
+    });
+    this.confirmation()?.nativeElement.showModal();
+  }
+  changeAccess(user: User) {
+    this.pending.set({
+      label: user.blocked ? "Reativar conta" : "Bloquear conta",
+      target: user.email,
+      message: user.blocked
+        ? "O estudante poderá acessar a plataforma novamente."
+        : "Todas as sessões desta conta serão encerradas e o acesso será bloqueado.",
+      path: "users/" + user.id + "/status",
+      body: { blocked: !user.blocked },
+    });
+    this.confirmation()?.nativeElement.showModal();
+  }
+  confirmAction() {
+    const action = this.pending();
+    if (!action || this.api.busy()) return;
+    this.confirmation()?.nativeElement.close();
+    this.api.act(async () => {
+      await this.api.request("admin/" + action.path, action.body ?? {});
+      await this.refresh();
+    });
   }
   save() {
     this.api.act(async () => {

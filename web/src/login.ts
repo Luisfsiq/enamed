@@ -64,11 +64,7 @@ export class Login {
         }
         const u = await this.api.me();
         await router.navigateByUrl(
-          u.role === "OWNER"
-            ? "/admin/convites"
-            : u.profile
-              ? "/app"
-              : "/onboarding",
+          u.role === "OWNER" ? "/admin/convites" : "/app",
         );
       } else if (this.signup) {
         const { local } = await this.api.request<{ local: boolean }>(

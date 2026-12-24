@@ -1,0 +1,184 @@
+<div class="stack">
+  <button class="back" [disabled]="api.busy()" (click)="closePreview.emit()">
+    <i-lucide name="arrow-left" /> Voltar
+  </button>
+  <div>
+    <h1>Cronograma ENAMED</h1>
+    <p>
+      Extensivo Programado 2026 · {{ count() }} aulas em
+      {{ course().blocks.length }} blocos
+    </p>
+  </div>
+  <section class="box stack">
+    <div class="settings">
+      <label
+        >Início do cronograma
+        <input
+          type="date"
+          min="2000-01-01"
+          max="9998-12-31"
+          [ngModel]="settings().start"
+          (ngModelChange)="edit({ start: $event })"
+        />
+      </label>
+      <div>
+        <strong>Dias para iniciar novos temas</strong>
+        <div class="days" role="group" aria-label="Dias de estudo">
+          @for (day of weekdays; track day) {
+            <button
+              [attr.aria-pressed]="settings().days.includes(day)"
+              (click)="toggle(day)"
+            >
+              {{ names[day] }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+    <label class="prioritize">
+      <input
+        type="checkbox"
+        [ngModel]="settings().prioritize"
+        (ngModelChange)="edit({ prioritize: $event })"
+      />
+      Antecipar os temas mais recorrentes de cada bloco
+    </label>
+    <p>
+      Um bloco por semana. As aulas destacadas no levantamento vêm primeiro
+      quando a opção está ativa. Sua avaliação depois de cada revisão define o
+      próximo retorno.
+    </p>
+    @if (course().settings) {
+      <small
+        >Ao redistribuir, só mudam as datas das aulas que você ainda não
+        revisou, editou ou pausou.</small
+      >
+    }
+    @if (plan().length) {
+      <div class="row">
+        <button class="primary" [disabled]="api.busy()" (click)="apply()">
+          {{ course().settings ? "Redistribuir aulas" : "Usar cronograma" }}
+          <i-lucide name="arrow-right" />
+        </button>
+        <small
+          >{{ plan()[0].days[0].day | date: "dd/MM/yy" : "UTC" }} até
+          {{
+            plan()[plan().length - 1].days.at(-1)?.day
+              | date: "dd/MM/yy" : "UTC"
+          }}</small
+        >
+      </div>
+    } @else {
+      <p role="alert">Escolha uma data válida e pelo menos um dia de estudo.</p>
+    }
+  </section>
+  @if (week(); as block) {
+    <section class="box preview">
+      <div class="row">
+        <h2>Distribuição semanal</h2>
+        <select
+          aria-label="Bloco do cronograma"
+          [ngModel]="selected()"
+          (ngModelChange)="selected.set($event)"
+        >
+          @for (entry of plan(); track entry.block) {
+            <option [ngValue]="$index">Bloco {{ entry.block }}</option>
+          }
+        </select>
+      </div>
+      <small
+        >Liberação original em
+        {{ block.release | date: "dd/MM/yyyy" : "UTC" }}</small
+      >
+      @if (block.block === 31) {
+        <p class="info">
+          Semana de revisão. A grade marca este bloco como “Em breve”.
+        </p>
+      } @else {
+        @for (day of block.days; track day.day) {
+          @if (day.lessons.length) {
+            <div class="lesson-day line">
+              <time [attr.datetime]="day.day">{{ format(day.day) }}</time>
+              <div class="stack">
+                @for (lesson of day.lessons; track lesson.id) {
+                  <div>
+                    <strong>{{ lesson.title }}</strong>
+                    <p>{{ lesson.area }}</p>
+                    @if (lesson.theme; as theme) {
+                      <small class="highlight" [title]="lesson.priority ?? ''"
+                        >{{ theme[0] }} ·
+                        {{ theme[1] + theme[2] }} ocorrências</small
+                      >
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        }
+      }
+    </section>
+  }
+  <details class="box">
+    <summary>Recorrência por área · 2025 e 2026</summary>
+    <div class="stack report">
+      <p>
+        O levantamento do MedBankQ classificou 200 questões em 64 temas. Destes,
+        50 apareceram nas duas provas regulares.
+      </p>
+      <label
+        >Grande área
+        <select [ngModel]="area()" (ngModelChange)="area.set($event)">
+          @for (group of course().incidence; track group.area) {
+            <option [ngValue]="$index">{{ group.area }}</option>
+          }
+        </select>
+      </label>
+      <table>
+        <thead>
+          <tr>
+            <th>Tema</th>
+            <th>2025</th>
+            <th>2026</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of currentArea().themes; track row[0]) {
+            <tr>
+              <td>{{ row[0] }}</td>
+              <td>{{ row[1] }}</td>
+              <td>{{ row[2] }}</td>
+              <td>{{ row[1] + row[2] }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <strong>{{ total() }} de 200 questões · {{ percentage() }}</strong>
+      <small
+        >A contagem inclui itens anulados ou excluídos e foi feita antes do
+        gabarito definitivo de 2026. Os números descrevem as provas analisadas,
+        sem prever a próxima.</small
+      >
+    </div>
+  </details>
+  <details class="box">
+    <summary>Aulas sugeridas para antecipação</summary>
+    <table class="report">
+      <thead>
+        <tr>
+          <th>Grupo de aulas</th>
+          <th>Blocos</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of course().priorities; track row[0]) {
+          <tr>
+            <td>{{ row[0] }}</td>
+            <td>{{ row[1] }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </details>
+</div>

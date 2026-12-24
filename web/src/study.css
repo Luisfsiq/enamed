@@ -5,7 +5,6 @@
 }
 .tune,
 .return,
-.tag,
 .key,
 .when,
 .channel a,
@@ -22,6 +21,21 @@
 .return {
   font-weight: 700;
   color: #115765;
+}
+.recall {
+  align-items: start;
+  border-left: 3px solid var(--green);
+  border-radius: 0 12px 12px 0;
+  padding: 16px;
+  background: var(--soft);
+}
+.correction textarea,
+.error-note {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.retention {
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
 }
 .focus {
   display: flex;
@@ -57,12 +71,6 @@
   right: 20px;
   width: 24%;
   transform: translateY(-50%) rotate(28deg);
-}
-.tag {
-  font-weight: 800;
-  letter-spacing: 0.135em;
-  color: #9cf6d7;
-  font-size: 11px;
 }
 .focus h2 {
   margin: 10px 0 6px;
@@ -336,10 +344,6 @@
   }
   .gauge small {
     font-size: 10px;
-  }
-  .tag {
-    font-size: 10px;
-    letter-spacing: 0.08em;
   }
   .agenda {
     padding: 16px 12px;

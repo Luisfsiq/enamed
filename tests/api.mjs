@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fixture, officialExample } from "./fixture.mjs";
-test("convites, concorrência, autorização e simulados", async (t) => {
+import { fixture } from "./fixture.mjs";
+test("convites, autorização e agenda de revisões", async (t) => {
   const { origin, owner, otp, db, code, secret, pgClient, schema } =
     await fixture(t, 3271);
   const { settings } = await import("../dist/api/supabase.js");
@@ -40,7 +40,7 @@ test("convites, concorrência, autorização e simulados", async (t) => {
       cookie: res.headers.get("set-cookie")?.split(";")[0],
     };
   };
-  await call("study/home", undefined, "", 401);
+  await call("study/cards", undefined, "", 401);
   await call("admin/users", undefined, "", 401);
   assert.equal((await call("auth/login", owner)).result.mfa, true);
   const verified = { ...owner, otp: otp.generate() };
@@ -92,271 +92,174 @@ test("convites, concorrência, autorização e simulados", async (t) => {
   const cookie = (await call("auth/login", account)).cookie;
   await call("admin/invitations", { days: 7 }, cookie, 403);
   await call("admin/users", undefined, cookie, 403);
-  await call("admin/editorial", undefined, cookie, 403);
-  await call("study/library", undefined, "", 401);
-  const editorial = (await call("admin/editorial", undefined, admin, 200))
-    .result;
-  const draft = editorial.lessons[0];
-  const pending = await db.question.create({
-    data: {
-      area: "Pediatria",
-      topic: "Exemplo",
-      prompt: "Rascunho",
-      exam: "Teste",
-      number1: 1,
-      keyStatus: "PENDING",
-      correct: null,
-      options: ["A", "B", "C", "D"],
-      explanation: "Sem gabarito",
-      source: "https://example.org/prova",
-      figure: { create: { jpeg: Buffer.from([255, 216, 255, 217]) } },
+  await call("study/count", { catalog: "all" }, cookie, 404);
+  await call("study/runs", { mode: "study", size: 1 }, cookie, 404);
+  await call("admin/editorial", undefined, admin, 404);
+  const future = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  const { result: topic } = await call(
+    "study/cards",
+    {
+      front: "Interpretar hemograma",
+      deck: "Clínica médica",
+      dueOn: future,
     },
-  });
-  await assert.rejects(
-    db.question.update({
-      where: { id: pending.id },
-      data: { status: "REVIEWED" },
-    }),
+    cookie,
   );
+  assert.equal(topic.due, future + "T03:00:00.000Z");
+  assert.equal(topic.back, "");
+  assert.deepEqual(topic.intervals, [0, 1, 1, 1]);
   await call(
-    "admin/editorial/Question/" + pending.id,
-    { action: "review" },
-    admin,
+    "study/cards",
+    { front: "Tema inválido", deck: "Geral", dueOn: "2026-02-30" },
+    cookie,
+    400,
+  );
+  const path = "study/cards/" + topic.id;
+  await call(
+    path,
+    { action: "rate", grade: 2, revision: topic.revision },
+    cookie,
     409,
   );
-  const figurePath = "study/questions/" + pending.id + "/figure";
-  await call(figurePath, undefined, cookie, 404);
-  const picture = await fetch(origin + "/api/" + figurePath, {
-    headers: { Cookie: admin },
-  });
-  assert.equal(picture.status, 200);
-  assert.equal(picture.headers.get("content-type"), "image/jpeg");
-  assert.equal((await picture.arrayBuffer()).byteLength, 4);
-  const library = (await call("study/library", undefined, cookie, 200)).result;
-  assert.equal(library.lessons.length, 3);
-  assert.equal(library.references.length, 7);
-  assert.equal(
-    (await call("study/count", { catalog: "clinical" }, cookie)).result.count,
-    0,
+  await call(path, { action: "pause", revision: topic.revision }, admin, 404);
+  assert.deepEqual(
+    (await call("study/cards", undefined, admin, 200)).result,
+    [],
   );
-  await call(
-    "study/tutor",
-    { lessonId: draft.id, mode: "explain" },
-    cookie,
-    404,
-  );
-  await call(
-    "study/lessons/" + draft.id,
-    { note: "", done: true, favorite: false },
-    cookie,
-    404,
-  );
-  const lessonId = library.lessons[0].id;
-  await call(
-    "study/lessons/" + lessonId,
-    { note: "privada", done: true, favorite: true },
+  const { result: edited } = await call(
+    path,
+    {
+      action: "edit",
+      revision: topic.revision,
+      front: topic.front,
+      deck: topic.deck,
+      back: "Relembrar os tipos de anemia.",
+    },
     cookie,
   );
-  assert.ok(
-    !JSON.stringify(
-      (await call("study/library", undefined, admin, 200)).result,
-    ).includes("privada"),
+  assert.equal(edited.due, topic.due);
+  const { result: scheduled } = await call(
+    path,
+    {
+      action: "edit",
+      revision: edited.revision,
+      front: edited.front,
+      deck: edited.deck,
+      back: edited.back,
+      dueOn: "2020-01-01",
+    },
+    cookie,
   );
-  const chat = (
-    await call("study/tutor", { lessonId, mode: "explain" }, cookie)
-  ).result;
-  assert.equal(chat.provider, "local");
-  await call("study/tutor/" + chat.id + "/report", {}, admin, 404);
-  await call("study/tutor/clear", {}, cookie);
-  assert.equal(await db.tutorReply.count(), 0);
-  const card = (
-    await call(
-      "study/cards",
-      { front: "Enunciado", back: "Resposta", deck: "Teste" },
-      cookie,
-    )
-  ).result;
-  const rate = { action: "rate", grade: 2, revision: 0 };
-  await call("study/cards/" + card.id, rate, admin, 404);
-  const ratings = await Promise.all(
-    [1, 2].map(() => call("study/cards/" + card.id, rate, cookie, 0)),
-  );
-  assert.deepEqual(ratings.map((x) => x.status).sort(), [201, 409]);
+  assert.equal(scheduled.due, "2020-01-01T03:00:00.000Z");
+  const rate = { action: "rate", grade: 2, revision: scheduled.revision };
+  const ratings = await Promise.all([
+    call(path, rate, cookie, 0),
+    call(path, rate, cookie, 0),
+  ]);
+  assert.deepEqual(ratings.map(({ status }) => status).sort(), [201, 409]);
   assert.equal(await db.rating.count(), 1);
-  const review = {
-    reviewer: "Teste automatizado",
-    credential: "TESTE",
-    evidence: "https://example.test/prova",
-    verdict: "Registro sintético exclusivamente no esquema de teste",
-    confirmed: true,
-  };
-  for (const [kind, item] of [
-    ["Lesson", draft],
-    ["Question", editorial.questions[0]],
-  ]) {
-    const route = "admin/editorial/" + kind + "/" + item.id;
-    await call(route, { action: "publish" }, admin, 409);
-    await call(route, { action: "review", review }, cookie, 403);
-    await call(route, { action: "review" }, admin, 400);
-    await call(route, { action: "review", review }, admin);
-    await call(route, { action: "publish" }, admin);
-    if (kind === "Lesson") {
-      assert.ok(
-        (
-          await call("study/library", undefined, cookie, 200)
-        ).result.lessons.some((l) => l.id === item.id),
-      );
-    } else
-      assert.equal(
-        (await call("study/count", { catalog: "clinical" }, cookie)).result
-          .count,
-        1,
-      );
-    await call(route, { action: "archive" }, admin);
-  }
-  const release = { status: "PUBLISHED", inepOfficial: true };
-  await assert.rejects(
-    db.question.create({ data: { ...officialExample, ...release } }),
+  const rated = ratings.find(({ status }) => status === 201).result;
+  assert.equal(rated.interval, 1);
+  assert.ok(Date.parse(rated.due) > Date.now());
+  const { result: paused } = await call(
+    path,
+    { action: "pause", revision: rated.revision },
+    cookie,
   );
-  const official = await db.question.create({ data: officialExample });
-  const update = (data) =>
-    db.question.update({ where: { id: official.id }, data });
-  await assert.rejects(update({ status: "PUBLISHED" }));
-  await assert.rejects(update({ ...release, prompt: "Alteração" }));
-  for (const invalid of [
-    { source: "https://example.org/prova" },
-    { exam: "ENAMED 2026 · Reaplicação" },
-    { correct: 1 },
-    { number1: 2 },
-    { keyStatus: "EXCLUDED" },
-    { keyStatus: "PENDING", correct: null },
-  ]) {
-    await update(invalid);
-    await assert.rejects(update(release));
-    await update({ ...officialExample, keyStatus: "VALID" });
-  }
-  await update(release);
-  await assert.rejects(update({ prompt: "Alteração posterior" }));
+  assert.equal(paused.suspended, true);
+  const { result: resumed } = await call(
+    path,
+    { action: "resume", revision: paused.revision },
+    cookie,
+  );
+  assert.equal(resumed.suspended, false);
+  assert.equal(resumed.due, rated.due);
+  const { result: topics } = await call("study/cards", undefined, cookie, 200);
+  assert.equal(topics[0].back, edited.back);
+  assert.equal(topics[0].due, rated.due);
+  await call("study/program", undefined, "", 401);
+  const course = (await call("study/program", undefined, cookie, 200)).result;
+  assert.equal(course.settings, null);
+  assert.equal(course.blocks.length, 48);
+  assert.equal(course.blocks[30].lessons.length, 0);
+  assert.equal(course.blocks[47].release, "2026-11-30");
+  const lessons = course.blocks.flatMap((block) => block.lessons);
+  assert.equal(lessons.length, 441);
+  assert.equal(new Set(lessons.map((lesson) => lesson.id)).size, 441);
+  assert.equal(course.priorities.length, 18);
+  const themes = course.incidence.flatMap((group) => group.themes);
+  assert.equal(themes.length, 64);
+  assert.equal(themes.filter(([, a, b]) => a && b).length, 50);
   assert.equal(
-    (await call("study/count", { catalog: "inep" }, cookie)).result.count,
-    1,
+    themes.reduce((sum, row) => sum + row[1] + row[2], 0),
+    200,
   );
-  assert.equal(
-    (await call("study/count", { catalog: "clinical" }, cookie)).result.count,
-    0,
-  );
-  assert.equal(
-    await db.editorialReview.count({ where: { itemId: official.id } }),
-    0,
-  );
-  await call(
-    "admin/editorial/Question/" + official.id,
-    { action: "archive" },
-    admin,
-  );
-  assert.equal(
-    (await call("study/count", { catalog: "inep" }, cookie)).result.count,
-    0,
-  );
-  const { id } = (await call("study/runs", { mode: "mock", size: 2 }, cookie))
-    .result;
-  const path = "study/runs/" + id;
-  await call("study/tutor", { lessonId, mode: "hint" }, cookie, 409);
-  await call(path, undefined, admin, 404);
-  await call(path + "/answer", { position: 0, selected: 1 }, admin, 404);
-  const r = (await call(path, undefined, cookie, 200)).result;
-  assert.ok(!JSON.stringify(r).includes("correct"));
-  const q = await db.question.findUniqueOrThrow({
-    where: { id: r.answers[0].questionId },
-  });
-  const selected = (q.correct + 1) % 4;
-  const response = (
-    await call(path + "/answer", { position: 0, selected }, cookie)
-  ).result;
-  assert.equal(response.answers[0].correct, undefined);
-  const reload = (await call(path, undefined, cookie, 200)).result;
-  assert.equal(reload.deadline, r.deadline);
-  assert.equal(reload.answers[0].selected, selected);
-  await db.attempt.update({
-    where: { id },
-    data: { deadline: new Date(Date.now() - 1) },
-  });
-  const late = (
-    await call(path + "/answer", { position: 0, selected: q.correct }, cookie)
-  ).result;
-  assert.equal(late.score.wrong, 1);
-  assert.equal(late.score.omitted, 1);
-  await Promise.all([
-    call(path + "/finish", {}, cookie),
-    call(path + "/finish", {}, cookie),
+  const plan = { start: "2025-12-31", days: [1, 3, 5], prioritize: true };
+  await call("study/program", { ...plan, days: [] }, cookie, 400);
+  const applied = await Promise.all([
+    call("study/program", plan, cookie),
+    call("study/program", plan, cookie),
   ]);
-  assert.equal((await db.review.findFirstOrThrow()).mistakes, 1);
-  const home = async () =>
-    (await call("study/home", undefined, cookie, 200)).result;
-  const firstHome = await home();
-  assert.equal(firstHome.reviews.length, 1);
-  assert.equal(firstHome.cards.length, 1);
-  assert.equal(firstHome.cardDone, 1);
-  assert.equal(firstHome.questionDone, 0);
-  assert.equal(firstHome.reviews[0].interval, 0);
-  assert.equal(late.answers[0].nextDue, firstHome.reviews[0].due);
-  assert.equal(late.answers[1].nextDue, null);
-  const batch = { mode: "review", size: 10 };
-  await call("study/runs", batch, cookie, 409);
-  await db.review.updateMany({
-    where: { userId: student.id },
-    data: { due: new Date(Date.now() - 60000) },
-  });
-  await call("study/runs", batch, admin, 409);
-  assert.equal(
-    (await call("study/count", { status: "due" }, cookie)).result.count,
-    1,
+  assert.equal(applied[0].result.added + applied[1].result.added, 441);
+  const stored = (await call("study/program", undefined, cookie, 200)).result;
+  assert.deepEqual(stored.settings, plan);
+  const agenda = async () =>
+    (await call("study/cards", undefined, cookie, 200)).result;
+  const all = await agenda();
+  assert.equal(all.length, 442);
+  assert.equal(all.find((card) => card.id === topic.id).due, rated.due);
+  const trauma = all.find((card) => card.front === "Trauma: Vias Aéreas");
+  assert.equal(trauma.due, "2025-12-31T03:00:00.000Z");
+  assert.ok(
+    all
+      .filter((card) => card.id !== topic.id)
+      .every((card) => plan.days.includes(new Date(card.due).getUTCDay())),
   );
-  const second =
-    "study/runs/" + (await call("study/runs", batch, cookie)).result.id;
-  const repeat = (await call(second, undefined, cookie, 200)).result;
-  assert.equal(repeat.answers.length, 1);
-  assert.equal(repeat.answers[0].questionId, q.id);
-  assert.equal(repeat.answers[0].correct, undefined);
-  const solved = (
+  const review = (
     await call(
-      second + "/answer",
-      { position: 0, selected: q.correct, confidence: "Seguro" },
+      "study/cards/" + trauma.id,
+      { action: "rate", grade: 2, revision: 0 },
       cookie,
     )
   ).result;
-  assert.equal(solved.answers[0].correct, q.correct);
-  await call(second + "/answer", { position: 0, selected }, cookie, 409);
-  await Promise.all([
-    call(second + "/finish", {}, cookie),
-    call(second + "/finish", {}, cookie),
-  ]);
-  const afterReview = await home();
-  assert.equal(afterReview.reviews[0].interval, 3);
-  assert.equal(afterReview.reviews[0].mistakes, 1);
-  assert.equal(afterReview.reviews[0].resolved, true);
-  assert.equal(afterReview.questionDone, 1);
-  assert.equal(afterReview.reviewed.correct, 1);
-  assert.equal(
-    (await call("study/count", { status: "due" }, cookie)).result.count,
-    0,
-  );
-  const early =
-    "study/runs/" +
-    (
-      await call(
-        "study/runs",
-        { mode: "study", size: 1, questionId: q.id },
-        cookie,
-      )
-    ).result.id;
+  const manual = all.find((card) => card.front === "Aleitamento Materno");
+  const stopped = all.find((card) => card.front === "Alimentação Infantil");
   await call(
-    early + "/answer",
-    { position: 0, selected: q.correct, confidence: "Seguro" },
+    "study/cards/" + manual.id,
+    {
+      action: "edit",
+      front: manual.front,
+      deck: manual.deck,
+      dueOn: "2032-01-01",
+      revision: 0,
+    },
     cookie,
   );
-  await call(early + "/finish", {}, cookie);
-  assert.deepEqual((await home()).reviews, afterReview.reviews);
+  await call(
+    "study/cards/" + stopped.id,
+    { action: "pause", revision: 0 },
+    cookie,
+  );
+  const moved = await call(
+    "study/program",
+    { ...plan, start: "2030-01-01" },
+    cookie,
+  );
+  assert.equal(moved.result.moved, 438);
+  const changed = await agenda();
+  assert.equal(
+    changed.find((card) => card.id === manual.id).due,
+    "2032-01-01T03:00:00.000Z",
+  );
+  assert.equal(changed.find((card) => card.id === stopped.id).due, stopped.due);
+  assert.equal(
+    (await agenda()).find((card) => card.id === trauma.id).due,
+    review.due,
+  );
+  assert.deepEqual(
+    (await call("study/cards", undefined, admin, 200)).result,
+    [],
+  );
   await call("admin/users/" + student.id + "/status", { blocked: true }, admin);
   await call("auth/me", undefined, cookie, 401);
   await call("auth/login", account, "", 401);

@@ -1,0 +1,108 @@
+:host,
+.stack,
+.settings > * {
+  min-width: 0;
+}
+.back {
+  justify-self: start;
+}
+h1 {
+  font-size: clamp(26px, 4vw, 36px);
+  margin-bottom: 5px;
+}
+h2 {
+  font-size: 21px;
+}
+.settings {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(320px, 2fr);
+  gap: 22px;
+  font-size: 14px;
+}
+.settings input {
+  margin-top: 7px;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 7px;
+}
+.days button {
+  font-size: clamp(11px, 2.9vw, 14px);
+  min-height: 46px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  color: var(--sub);
+}
+.days button[aria-pressed="true"] {
+  background: var(--soft);
+  border-color: var(--green);
+  color: var(--green);
+}
+.prioritize {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.prioritize input {
+  flex-shrink: 0;
+}
+.preview select {
+  width: auto;
+}
+.lesson-day {
+  display: grid;
+  grid-template-columns: 135px minmax(0, 1fr);
+  gap: 12px;
+}
+time,
+.highlight,
+td:last-child {
+  color: var(--green);
+  font-weight: 750;
+}
+.lesson-day .stack {
+  gap: 12px;
+}
+.report {
+  margin-top: 16px;
+}
+summary {
+  font-weight: 750;
+  cursor: pointer;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+td,
+th {
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  padding: 10px 5px;
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+@media (max-width: 660px) {
+  .settings,
+  .lesson-day {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .days {
+    gap: 3px;
+  }
+  td,
+  th {
+    padding: 8px 3px;
+    font-size: 12px;
+  }
+  th {
+    white-space: nowrap;
+  }
+}

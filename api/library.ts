@@ -11,14 +11,22 @@ import {
 import { User } from "@prisma/client";
 import { z } from "zod";
 import { db, Account, Access, Owner, uuid } from "./core";
-import { references } from "./catalog";
 import { areas } from "./learning";
 import { schedule } from "./scheduling";
 const cardData = z.object({
   front: z.string().trim().min(2).max(800),
-  back: z.string().trim().min(2).max(2400),
+  back: z.string().trim().max(2400).default(""),
   deck: z.string().trim().min(1).max(60),
+  dueOn: z.iso.date().optional(),
 });
+const dueOn = (day: string) => new Date(day + "T00:00:00-03:00");
+function intervals(card: {
+  interval: number;
+  ease: number;
+  repetitions: number;
+}) {
+  return [0, 1, 2, 3].map((grade) => schedule(card, grade).interval);
+}
 const version = z.number().int().nonnegative();
 const change = z.discriminatedUnion("action", [
   cardData.extend({ action: z.literal("edit"), revision: version }),
@@ -35,62 +43,23 @@ const change = z.discriminatedUnion("action", [
 export const visible = { status: { in: ["PUBLISHED", "DEMO"] } };
 @Controller("study")
 @UseGuards(Access)
-export class Library {
-  @Get("library") async library(@Account() u: User) {
-    const lessons = await db.lesson.findMany({
-      where: visible,
-      include: { readings: { where: { userId: u.id } } },
-      orderBy: { id: "asc" },
-    });
-    return {
-      lessons: lessons.map(({ readings, ...l }) => ({
-        ...l,
-        reading: readings[0],
-      })),
-      references: references.map((r) => ({ ...r, area: areas[r.n] })),
-    };
-  }
-  @Post("lessons/:id") async read(
-    @Param("id") id: string,
-    @Body() body: unknown,
-    @Account() u: User,
-  ) {
-    const data = z
-      .object({
-        done: z.boolean(),
-        favorite: z.boolean(),
-        note: z.string().max(5000),
-      })
-      .strict()
-      .parse(body);
-    if (
-      !(await db.lesson.findFirst({
-        where: { id: uuid.parse(id), ...visible },
-      }))
-    )
-      throw new NotFoundException();
-    const key = { userId: u.id, lessonId: id };
-    return db.reading.upsert({
-      where: { userId_lessonId: key },
-      create: { ...key, ...data },
-      update: data,
-    });
-  }
+export class Planner {
   @Get("cards") async cards(@Account() u: User) {
     const cards = await db.flashcard.findMany({
       where: { userId: u.id },
-      orderBy: { due: "asc" },
-      include: { history: { take: 12, orderBy: { createdAt: "desc" } } },
+      orderBy: [{ due: "asc" }, { id: "asc" }],
     });
     return cards.map((card) => ({
       ...card,
-      intervals: [0, 1, 2, 3].map((g) => schedule(card, g).interval),
+      intervals: intervals(card),
     }));
   }
-  @Post("cards") create(@Account() u: User, @Body() body: unknown) {
-    return db.flashcard.create({
-      data: { userId: u.id, due: new Date(), ...cardData.strict().parse(body) },
+  @Post("cards") async create(@Account() u: User, @Body() body: unknown) {
+    const { dueOn: day, ...topic } = cardData.strict().parse(body);
+    const card = await db.flashcard.create({
+      data: { userId: u.id, due: day ? dueOn(day) : new Date(), ...topic },
     });
+    return { ...card, intervals: intervals(card) };
   }
   @Post("cards/:id") modify(
     @Param("id") id: string,
@@ -109,7 +78,12 @@ export class Library {
         cmd.action === "rate"
           ? schedule(card, cmd.grade)
           : cmd.action === "edit"
-            ? cardData.parse(cmd)
+            ? {
+                front: cmd.front,
+                back: cmd.back,
+                deck: cmd.deck,
+                due: cmd.dueOn ? dueOn(cmd.dueOn) : card.due,
+              }
             : cmd.action === "restart"
               ? {
                   due: new Date(),
@@ -134,11 +108,11 @@ export class Library {
             cardId: id,
             grade: cmd.grade,
             interval: result.interval,
-            rule: "sm2-v2",
+            rule: "retrieval-v1",
             createdAt: new Date(),
           },
         });
-      return result;
+      return { ...result, intervals: intervals(result) };
     });
   }
 }
